@@ -46,6 +46,39 @@
     <button id="unavailable-retry" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg text-sm">Tentar de novo</button>
   </section>
 
+  <!-- Página inicial da plataforma (quando o endereço não tem ?b=) -->
+  <section id="landing" class="hidden max-w-3xl mx-auto px-4 pt-14 pb-10 space-y-10">
+    <div class="text-center space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl gold-gradient flex items-center justify-center text-slate-950 text-2xl">
+        <i class="fa-solid fa-scissors"></i>
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-bold" id="landing-nome"></h2>
+      <p class="text-slate-300 max-w-xl mx-auto">Agenda online para barbearias: seus clientes marcam horário pelo celular, você controla a agenda e o caixa num só lugar.</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+        <a href="admin.html#criar" class="gold-gradient text-slate-950 font-bold px-6 py-3 rounded-lg">Sou barbeiro, quero cadastrar minha barbearia</a>
+        <a href="admin.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-6 py-3 rounded-lg">Já tenho conta, entrar</a>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="card-dark rounded-xl p-5 space-y-2">
+        <i class="fa-solid fa-link text-amber-500 text-xl"></i>
+        <p class="font-semibold">Link próprio</p>
+        <p class="text-sm text-slate-400">Cada barbearia ganha um link para divulgar no Instagram e no WhatsApp.</p>
+      </div>
+      <div class="card-dark rounded-xl p-5 space-y-2">
+        <i class="fa-regular fa-calendar-check text-amber-500 text-xl"></i>
+        <p class="font-semibold">Agenda sem conflito</p>
+        <p class="text-sm text-slate-400">O cliente só vê os horários livres de cada barbeiro, sem marcar duas vezes.</p>
+      </div>
+      <div class="card-dark rounded-xl p-5 space-y-2">
+        <i class="fa-solid fa-cash-register text-amber-500 text-xl"></i>
+        <p class="font-semibold">Caixa do dia</p>
+        <p class="text-sm text-slate-400">Faturamento por Dinheiro, Pix e Cartão e confirmação pelo WhatsApp.</p>
+      </div>
+    </div>
+    <p class="text-center text-sm text-slate-500">É cliente e quer agendar? Use o link que a sua barbearia enviou.</p>
+  </section>
+
   <main id="booking" class="hidden max-w-3xl mx-auto px-4 pt-6 space-y-8">
 
     <!-- Passo 1: Escolha do Barbeiro -->
@@ -162,7 +195,10 @@
     async function iniciar() {
       const slug = (new URLSearchParams(location.search).get("b") || "").trim().toLowerCase();
       if (!slug) {
-        indisponivel("Link incompleto", "Este endereço não aponta para nenhuma barbearia. Peça o link de agendamento para a sua barbearia.", "fa-link-slash");
+        document.getElementById("shop-name").textContent = PLATAFORMA.nome;
+        document.getElementById("landing-nome").textContent = PLATAFORMA.nome;
+        document.title = PLATAFORMA.nome + " · Agenda online para barbearias";
+        document.getElementById("landing").classList.remove("hidden");
         return;
       }
       try {

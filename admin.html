@@ -350,7 +350,11 @@
       }
       mostrarTela("tela-carregando");
       const u = await Api.usuario();
-      if (!u) { mostrarTela("tela-login"); return; }
+      if (!u) {
+        mostrarTela("tela-login");
+        if (location.hash === "#criar") document.querySelector('.modo-login[data-modo="criar"]').click();
+        return;
+      }
       try {
         BB = await Api.minhaBarbearia();
       } catch (err) {

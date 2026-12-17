@@ -26,7 +26,7 @@
           <i class="fa-solid fa-scissors"></i>
         </div>
         <div>
-          <h1 class="font-bold text-lg tracking-wide text-white" id="shop-name">BARBER SHOP</h1>
+          <h1 class="font-bold text-lg tracking-wide text-white" id="shop-name">Carregando...</h1>
           <p class="text-xs text-amber-500">Agendamento Online</p>
         </div>
       </div>
@@ -36,7 +36,17 @@
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 pt-6 space-y-8">
+  <!-- Mensagem quando a barbearia não pode ser aberta -->
+  <section id="unavailable" class="hidden max-w-md mx-auto px-4 pt-20 text-center space-y-3">
+    <div class="w-16 h-16 mx-auto rounded-full bg-slate-800 flex items-center justify-center text-2xl text-amber-500">
+      <i id="unavailable-icon" class="fa-solid fa-store-slash"></i>
+    </div>
+    <h2 id="unavailable-title" class="text-xl font-bold"></h2>
+    <p id="unavailable-text" class="text-slate-400 text-sm"></p>
+    <button id="unavailable-retry" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg text-sm">Tentar de novo</button>
+  </section>
+
+  <main id="booking" class="hidden max-w-3xl mx-auto px-4 pt-6 space-y-8">
 
     <!-- Passo 1: Escolha do Barbeiro -->
     <section>
@@ -53,12 +63,10 @@
     <!-- Passo 3: Data e Horário -->
     <section class="card-dark rounded-xl p-5 space-y-4">
       <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">3. Data e Horário Disponível</h2>
-
       <div>
         <label class="block text-xs text-slate-400 mb-1" for="booking-date">Data do Atendimento</label>
         <input type="date" id="booking-date" class="w-full sm:w-auto bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
       </div>
-
       <div>
         <p class="block text-xs text-slate-400 mb-2">Horários</p>
         <div id="slots-list" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
@@ -80,11 +88,10 @@
         </div>
       </div>
     </section>
-
   </main>
 
   <!-- Barra fixa de resumo -->
-  <div class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-40">
+  <div id="summary-bar" class="hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-40">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
       <div class="min-w-0">
         <p class="text-xs text-slate-400 truncate" id="summary-text">Escolha profissional, serviço e horário</p>
@@ -105,7 +112,6 @@
       <h3 class="text-xl font-bold">Agendamento confirmado!</h3>
       <div id="modal-details" class="text-sm text-slate-300 space-y-1"></div>
 
-      <!-- QR Code (aparece só se a barbearia cadastrou um) -->
       <div id="modal-qr" class="hidden border-t border-slate-700 pt-4 space-y-3">
         <p id="modal-qr-text" class="text-sm font-semibold text-amber-400"></p>
         <img id="modal-qr-img" alt="QR Code" class="mx-auto w-56 h-56 object-contain bg-white rounded-lg p-2">
@@ -117,6 +123,7 @@
           </div>
         </div>
       </div>
+
       <a id="modal-whats" target="_blank" rel="noopener" class="hidden block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-lg transition">
         <i class="fa-brands fa-whatsapp mr-1"></i> Avisar a barbearia no WhatsApp
       </a>
@@ -125,8 +132,8 @@
   </div>
 
   <script>
-    const C = window.BARBEARIA;
     const U = window.Util;
+    let B = null; // dados da barbearia aberta
 
     const estado = { barbeiro: null, servicos: [], hora: null, salvando: false };
     let ocupadosCache = { chave: "", lista: null };
@@ -141,17 +148,59 @@
     const elPhone    = document.getElementById("client-phone");
     const elBtn      = document.getElementById("btn-confirm");
 
-    document.getElementById("shop-name").textContent = C.nome;
-    document.title = "Agendamento - " + C.nome;
-    elDate.min = U.hoje();
-    elDate.value = U.hoje();
+    function indisponivel(titulo, texto, icone, podeTentar) {
+      document.getElementById("shop-name").textContent = B && B.nome ? B.nome : PLATAFORMA.nome;
+      document.getElementById("unavailable-title").textContent = titulo;
+      document.getElementById("unavailable-text").textContent = texto;
+      document.getElementById("unavailable-icon").className = "fa-solid " + icone;
+      document.getElementById("unavailable-retry").classList.toggle("hidden", !podeTentar);
+      document.getElementById("unavailable").classList.remove("hidden");
+    }
+    document.getElementById("unavailable-retry").onclick = () => location.reload();
+
+    // ---------- Abre a barbearia pelo link (?b=nome-da-barbearia) ----------
+    async function iniciar() {
+      const slug = (new URLSearchParams(location.search).get("b") || "").trim().toLowerCase();
+      if (!slug) {
+        indisponivel("Link incompleto", "Este endereço não aponta para nenhuma barbearia. Peça o link de agendamento para a sua barbearia.", "fa-link-slash");
+        return;
+      }
+      try {
+        B = await Api.barbeariaPublica(slug);
+      } catch (err) {
+        indisponivel("Não foi possível carregar", err.message, "fa-wifi", true);
+        return;
+      }
+      if (!B) {
+        indisponivel("Barbearia não encontrada", "Confira se o link está certinho ou peça um novo para a barbearia.", "fa-store-slash");
+        return;
+      }
+      if (B.status !== "ativa") {
+        indisponivel("Agendamento indisponível", "Esta barbearia não está recebendo agendamentos online no momento. Entre em contato direto com ela.", "fa-calendar-xmark");
+        return;
+      }
+
+      document.getElementById("shop-name").textContent = B.nome;
+      document.title = "Agendamento - " + B.nome;
+      elDate.min = U.hoje();
+      elDate.value = U.hoje();
+      if (B.barbeiros.length === 1) estado.barbeiro = B.barbeiros[0];
+
+      document.getElementById("booking").classList.remove("hidden");
+      document.getElementById("summary-bar").classList.remove("hidden");
+      renderBarbeiros(); renderServicos(); renderHorarios(); atualizarResumo();
+    }
 
     function duracaoTotal() { return estado.servicos.reduce((s, sv) => s + sv.duracao, 0); }
-    function precoTotal()   { return estado.servicos.reduce((s, sv) => s + sv.preco, 0); }
+    function precoTotal()   { return estado.servicos.reduce((s, sv) => s + Number(sv.preco), 0); }
 
     // ---------- Barbeiros ----------
     function renderBarbeiros() {
-      elBarbers.innerHTML = C.barbeiros.map(b => `
+      if (!B.barbeiros.length) {
+        elBarbers.innerHTML = `<p class="text-sm text-slate-400 col-span-full">Nenhum profissional disponível no momento.</p>`;
+        return;
+      }
+      elBarbers.innerHTML = B.barbeiros.map(b => `
         <button type="button" data-id="${U.esc(b.id)}"
           class="barber card-dark rounded-xl p-4 text-left hover:border-amber-500 transition ${estado.barbeiro?.id === b.id ? "selected" : ""}">
           <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center font-bold text-amber-400 mb-2">
@@ -163,14 +212,18 @@
     elBarbers.addEventListener("click", e => {
       const btn = e.target.closest(".barber");
       if (!btn) return;
-      estado.barbeiro = C.barbeiros.find(b => b.id === btn.dataset.id);
+      estado.barbeiro = B.barbeiros.find(b => b.id === btn.dataset.id);
       estado.hora = null;
       renderBarbeiros(); renderHorarios(); atualizarResumo();
     });
 
     // ---------- Serviços ----------
     function renderServicos() {
-      elServices.innerHTML = C.servicos.map(s => {
+      if (!B.servicos.length) {
+        elServices.innerHTML = `<p class="text-sm text-slate-400 col-span-full">Nenhum serviço disponível no momento.</p>`;
+        return;
+      }
+      elServices.innerHTML = B.servicos.map(s => {
         const sel = estado.servicos.some(x => x.id === s.id);
         return `
         <button type="button" data-id="${U.esc(s.id)}"
@@ -193,35 +246,30 @@
       const btn = e.target.closest(".service");
       if (!btn) return;
       const id = btn.dataset.id;
-      if (estado.servicos.some(s => s.id === id)) {
-        estado.servicos = estado.servicos.filter(s => s.id !== id);
-      } else {
-        estado.servicos.push(C.servicos.find(s => s.id === id));
-      }
+      if (estado.servicos.some(s => s.id === id)) estado.servicos = estado.servicos.filter(s => s.id !== id);
+      else estado.servicos.push(B.servicos.find(s => s.id === id));
       estado.hora = null;
       renderServicos(); renderHorarios(); atualizarResumo();
     });
 
     // ---------- Horários ----------
-    // Busca no banco (ou no navegador) os horários já ocupados do barbeiro no dia
     async function buscarOcupados(data, barbeiroId, forcar) {
       const chave = data + "|" + barbeiroId;
       if (!forcar && ocupadosCache.chave === chave && ocupadosCache.lista) return ocupadosCache.lista;
-      const lista = await Agenda.ocupados(data, barbeiroId);
+      const lista = await Api.ocupados(B.id, data, barbeiroId);
       ocupadosCache = { chave, lista };
       return lista;
     }
 
     function montarHorarios(data, duracao, ocupados) {
-      const abre = U.paraMin(C.abertura), fecha = U.paraMin(C.fechamento);
-      const almoco = C.almoco ? [U.paraMin(C.almoco.inicio), U.paraMin(C.almoco.fim)] : null;
+      const abre = U.paraMin(B.abertura), fecha = U.paraMin(B.fechamento);
+      const almoco = B.almoco ? [U.paraMin(B.almoco.inicio), U.paraMin(B.almoco.fim)] : null;
       const blocos = ocupados.map(o => [U.paraMin(o.hora), U.paraMin(o.hora) + o.duracao]);
       const ehHoje = data === U.hoje();
       const agora = U.agoraMin();
       const choca = (i, f, [a, b]) => i < b && f > a;
-
       const lista = [];
-      for (let ini = abre; ini + duracao <= fecha; ini += C.intervaloMin) {
+      for (let ini = abre; ini + duracao <= fecha; ini += B.intervaloMin) {
         const fim = ini + duracao;
         let livre = true;
         if (ehHoje && ini <= agora) livre = false;
@@ -240,14 +288,8 @@
         elSlotsMsg.textContent = "Escolha o profissional e pelo menos um serviço para ver os horários.";
         return;
       }
-      if (!data || data < U.hoje()) {
-        elSlotsMsg.textContent = "Escolha uma data a partir de hoje.";
-        return;
-      }
-      if (C.diasFechados.includes(U.diaSemana(data))) {
-        elSlotsMsg.textContent = "Não abrimos neste dia. Escolha outra data.";
-        return;
-      }
+      if (!data || data < U.hoje()) { elSlotsMsg.textContent = "Escolha uma data a partir de hoje."; return; }
+      if ((B.diasFechados || []).includes(U.diaSemana(data))) { elSlotsMsg.textContent = "Não abrimos neste dia. Escolha outra data."; return; }
 
       elSlotsMsg.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Carregando horários...`;
       let ocupados;
@@ -259,7 +301,7 @@
         document.getElementById("retry").onclick = () => renderHorarios(true);
         return;
       }
-      if (meuPedido !== pedidoAtual) return; // o cliente mudou a escolha enquanto carregava
+      if (meuPedido !== pedidoAtual) return;
 
       const lista = montarHorarios(data, duracaoTotal(), ocupados);
       elSlotsMsg.textContent = lista.some(h => h.livre) ? "" : "Sem horários livres nesta data. Tente outro dia ou outro profissional.";
@@ -303,33 +345,24 @@
       elBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Salvando...`;
       atualizarResumo();
 
-      const ag = {
-        barbeiroId: estado.barbeiro.id,
-        barbeiroNome: estado.barbeiro.nome,
-        servicos: estado.servicos.map(s => ({ nome: s.nome, preco: s.preco, duracao: s.duracao })),
-        total: precoTotal(),
-        duracao: duracaoTotal(),
-        data: elDate.value,
-        hora: estado.hora,
-        cliente: elName.value.trim(),
-        telefone: elPhone.value.trim()
+      const pedido = {
+        barbeariaId: B.id, barbeiroId: estado.barbeiro.id, servicosIds: estado.servicos.map(s => s.id),
+        data: elDate.value, hora: estado.hora, cliente: elName.value.trim(), telefone: elPhone.value.trim()
       };
-
       let res;
-      try { res = await Agenda.criar(ag); }
-      catch (err) { res = { ok: false, codigo: "erro", texto: "Não foi possível concluir. Tente de novo em instantes." }; }
+      try { res = await Api.criarAgendamento(pedido); }
+      catch (err) { res = { ok: false, texto: "Não foi possível concluir. Tente de novo em instantes." }; }
 
       estado.salvando = false;
       elBtn.innerHTML = textoBotao;
-
       if (!res.ok) {
         alert(res.texto);
-        if (res.codigo === "ocupado") { estado.hora = null; renderHorarios(true); }
+        if (res.ocupado) { estado.hora = null; renderHorarios(true); }
         atualizarResumo();
         return;
       }
       ocupadosCache = { chave: "", lista: null };
-      mostrarConfirmacao(ag);
+      mostrarConfirmacao({ ...pedido, barbeiroNome: res.barbeiroNome, servicos: res.servicos, total: res.total });
     });
 
     function mostrarConfirmacao(ag) {
@@ -340,25 +373,21 @@
         <p class="text-amber-400 font-bold text-lg pt-1">${U.reais(ag.total)}</p>
         <p class="text-xs text-slate-400 pt-2">Você vai receber a confirmação no WhatsApp ${U.esc(ag.telefone)}.</p>`;
       const whats = document.getElementById("modal-whats");
-      if (C.whatsapp) {
+      if (B.whatsapp) {
         const msg = `Olá! Agendei pelo site: ${ag.servicos.map(s => s.nome).join(" + ")} com ${ag.barbeiroNome}, `
           + `dia ${U.dataBR(ag.data)} às ${ag.hora}. Nome: ${ag.cliente}.`;
-        whats.href = "https://wa.me/" + U.foneWhats(C.whatsapp) + "?text=" + encodeURIComponent(msg);
+        whats.href = "https://wa.me/" + U.foneWhats(B.whatsapp) + "?text=" + encodeURIComponent(msg);
         whats.classList.remove("hidden");
       } else {
         whats.classList.add("hidden");
       }
       const qr = document.getElementById("modal-qr");
-      if (C.qrImagem) {
-        document.getElementById("modal-qr-img").src = C.qrImagem;
-        document.getElementById("modal-qr-text").textContent = C.qrTexto || "";
+      if (B.qrImagem) {
+        document.getElementById("modal-qr-img").src = B.qrImagem;
+        document.getElementById("modal-qr-text").textContent = B.qrTexto || "";
         const pix = document.getElementById("modal-pix");
-        if (C.pixChave) {
-          document.getElementById("modal-pix-key").value = C.pixChave;
-          pix.classList.remove("hidden");
-        } else {
-          pix.classList.add("hidden");
-        }
+        if (B.pixChave) { document.getElementById("modal-pix-key").value = B.pixChave; pix.classList.remove("hidden"); }
+        else pix.classList.add("hidden");
         qr.classList.remove("hidden");
       } else {
         qr.classList.add("hidden");
@@ -380,10 +409,7 @@
       renderServicos(); renderHorarios(true); atualizarResumo();
     });
 
-    // ---------- Início ----------
-    renderBarbeiros(); renderServicos(); renderHorarios(); atualizarResumo();
-    // Carrega WhatsApp, QR Code e Pix cadastrados pelo gestor (não trava a página se falhar)
-    Ajustes.carregar().catch(() => {});
+    iniciar();
   </script>
 </body>
 </html>

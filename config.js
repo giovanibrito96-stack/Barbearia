@@ -1,67 +1,37 @@
 /* =====================================================================
-   CONFIGURAÇÃO DA BARBEARIA
-   Edite só esta primeira parte: banco de dados, nome, horários,
-   barbeiros e serviços.
+   CONFIGURAÇÃO DA PLATAFORMA
+   Só isto precisa ser editado. Barbeiros, serviços, preços e horários
+   agora cada barbearia cadastra no próprio painel.
    ===================================================================== */
-window.BARBEARIA = {
+window.PLATAFORMA = {
+  nome: "BarberAgenda",   // nome da sua plataforma (aparece no login e no painel master)
 
-  // ---------- Banco de dados online (Supabase) ----------
-  // Cole aqui o "Project URL" e a "Publishable key" do seu projeto.
-  // Essa chave é pública de propósito: quem protege os dados são as regras do banco.
-  // Com os dois vazios, o site funciona em modo de teste (dados só neste navegador).
+  // Supabase: "Project URL" e "Publishable key". A chave é pública de propósito;
+  // quem protege os dados são as regras do banco (supabase.sql).
   supabaseUrl: "https://iqzodjrlrngdsqqnlreq.supabase.co",
   supabaseChave: "sb_publishable_Urm1nk94RNr-ke9svtCAbw_gANvoMm_",
 
-  nome: "BARBER SHOP",
-
-  abertura: "09:00",
-  fechamento: "19:00",
-  intervaloMin: 30,                          // de quanto em quanto tempo aparecem os horários
-  almoco: { inicio: "12:00", fim: "13:00" }, // use null para não ter pausa
-  diasFechados: [0],                         // 0 = domingo, 1 = segunda ... 6 = sábado
-
-  // Dados de exemplo: troque pelos seus
-  barbeiros: [
-    { id: "b1", nome: "Carlos" },
-    { id: "b2", nome: "Rafael" },
-    { id: "b3", nome: "Lucas" }
-  ],
-
-  servicos: [
-    { id: "s1", nome: "Corte",                 preco: 40, duracao: 30, icone: "fa-scissors" },
-    { id: "s2", nome: "Barba",                 preco: 30, duracao: 30, icone: "fa-user-tie" },
-    { id: "s3", nome: "Sobrancelha",           preco: 15, duracao: 15, icone: "fa-eye" },
-    { id: "s4", nome: "Pigmentação",           preco: 35, duracao: 30, icone: "fa-paintbrush" },
-    { id: "s5", nome: "Hidratação capilar",    preco: 25, duracao: 15, icone: "fa-droplet" }
-  ],
-
-  // ---------- Valores iniciais (o gestor muda pelo painel em Configurações) ----------
-  whatsapp: "",
-  mensagemConfirmacao:
+  // Texto padrão da confirmação que o gestor manda ao cliente pelo WhatsApp
+  mensagemPadrao:
     "Olá, {cliente}! ✂️ Seu horário na {barbearia} está confirmado:\n\n" +
     "📅 {diaSemana}, {data} às {hora}\n" +
     "💈 {servicos} com {barbeiro}\n" +
     "💰 Total: {total}\n\n" +
-    "Se precisar remarcar ou cancelar, é só responder esta mensagem. Até lá!",
-  qrImagem: "",
-  qrTexto: "Escaneie o QR Code para pagar via Pix",
-  pixChave: "",
-
-  // Senha do painel SÓ no modo de teste (sem banco). Com o banco ligado,
-  // o gestor entra com e-mail e senha cadastrados no Supabase.
-  pinAdmin: "1234"
+    "Se precisar remarcar ou cancelar, é só responder esta mensagem. Até lá!"
 };
 
 /* =====================================================================
    FUNÇÕES COMPARTILHADAS (não precisa mexer daqui pra baixo)
    ===================================================================== */
 (function () {
-  const C = window.BARBEARIA;
-  const nuvem = !!(C.supabaseUrl && C.supabaseChave && window.supabase && window.supabase.createClient);
-  const sb = nuvem ? window.supabase.createClient(C.supabaseUrl, C.supabaseChave) : null;
+  const P = window.PLATAFORMA;
+  const temSupabase = !!(window.supabase && window.supabase.createClient && P.supabaseUrl && P.supabaseChave);
+  const sb = temSupabase ? window.supabase.createClient(P.supabaseUrl, P.supabaseChave) : null;
 
   // ---------- Utilidades ----------
+  const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
   const Util = {
+    DIAS,
     paraMin(hhmm) { const [h, m] = String(hhmm).split(":").map(Number); return h * 60 + m; },
     paraHora(min) { return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); },
     hoje() {
@@ -70,219 +40,197 @@ window.BARBEARIA = {
     },
     agoraMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); },
     diaSemana(data) { const [a, m, d] = data.split("-").map(Number); return new Date(a, m - 1, d).getDay(); },
-    dataBR(data) { const [a, m, d] = data.split("-"); return d + "/" + m + "/" + a; },
+    dataBR(data) { const [a, m, d] = String(data).slice(0, 10).split("-"); return d + "/" + m + "/" + a; },
     reais(v) { return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); },
     esc(t) {
       return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     },
-    novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); },
     // Só números; se vier sem DDI (10 ou 11 dígitos), coloca o 55 do Brasil
     foneWhats(t) {
       const n = String(t || "").replace(/\D/g, "");
       if (!n) return "";
       return n.length <= 11 ? "55" + n : n;
     },
-    mensagemConfirmacao(ag) {
-      const dias = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+    formatarFone(digitos) {
+      const d = String(digitos).replace(/\D/g, "").slice(0, 11);
+      if (d.length <= 2) return d ? "(" + d : "";
+      if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+      if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+      return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    },
+    // "Barbearia do João" -> "barbearia-do-joao"
+    paraSlug(t) {
+      return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
+    },
+    // Endereço público da barbearia (mesma pasta do site)
+    linkBarbearia(slug) {
+      const base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
+      return base + "index.html?b=" + encodeURIComponent(slug);
+    },
+    mensagemConfirmacao(modelo, ag, nomeBarbearia) {
       const vals = {
-        cliente: ag.cliente.split(" ")[0],
+        cliente: String(ag.cliente).split(" ")[0],
         servicos: ag.servicos.map(s => s.nome).join(" + "),
         barbeiro: ag.barbeiroNome,
         data: Util.dataBR(ag.data),
-        diaSemana: dias[Util.diaSemana(ag.data)],
+        diaSemana: DIAS[Util.diaSemana(ag.data)],
         hora: ag.hora,
         total: Util.reais(ag.total),
-        barbearia: C.nome
+        barbearia: nomeBarbearia
       };
-      return C.mensagemConfirmacao.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
+      return (modelo || P.mensagemPadrao).replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
     }
   };
   window.Util = Util;
 
-  // Converte a linha do banco para o formato usado nas páginas
+  // ---------- Erros em português ----------
+  const ERROS = {
+    HORARIO_OCUPADO: "Esse horário acabou de ser ocupado. Escolha outro.",
+    LIMITE_AGENDAMENTOS: "Este telefone já tem 3 horários marcados. Fale com a barbearia para agendar mais.",
+    DATA_INVALIDA: "Escolha uma data entre hoje e os próximos 4 meses.",
+    DIA_FECHADO: "A barbearia não abre neste dia.",
+    FORA_DO_HORARIO: "Esse horário não está disponível. Escolha outro.",
+    BARBEARIA_INDISPONIVEL: "Esta barbearia não está recebendo agendamentos no momento.",
+    DADOS_INVALIDOS: "Algum serviço ou profissional mudou. Recarregue a página e tente de novo.",
+    JA_CADASTRADA: "Esta conta já tem uma barbearia cadastrada.",
+    LINK_INDISPONIVEL: "Esse link já está em uso. Escolha outro.",
+    NAO_LOGADO: "Sua sessão expirou. Entre de novo.",
+    SEM_PERMISSAO: "Você não tem permissão para isso."
+  };
+  function traduzir(e) {
+    const msg = String((e && (e.message || e)) || "");
+    for (const k in ERROS) if (msg.includes(k)) return ERROS[k];
+    const m = msg.toLowerCase();
+    if (m.includes("invalid login")) return "E-mail ou senha incorretos.";
+    if (m.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar. Procure a mensagem na sua caixa de entrada (e no spam).";
+    if (m.includes("already registered") || m.includes("already been registered")) return "Este e-mail já tem conta. Use a aba Entrar.";
+    if (m.includes("password") && (m.includes("6") || m.includes("short") || m.includes("weak"))) return "A senha precisa ter pelo menos 6 caracteres.";
+    if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.";
+    if (m.includes("signups not allowed") || m.includes("signup is disabled")) return "Novos cadastros estão desativados no momento.";
+    if (m.includes("fetch") || m.includes("network")) return "Sem conexão com o servidor. Confira sua internet.";
+    return "Não foi possível concluir. Tente de novo em instantes.";
+  }
+  class ErroApp extends Error {}
+  function checar({ data, error }) {
+    if (error) throw new ErroApp(traduzir(error));
+    return data;
+  }
+
+  function semSupabase() {
+    throw new ErroApp("Não foi possível carregar o sistema. Confira sua internet e recarregue a página.");
+  }
+
+  // Converte agendamento do banco para o formato das telas
   function daLinha(r) {
     return {
-      id: r.id,
-      barbeiroId: r.barbeiro_id,
-      barbeiroNome: r.barbeiro_nome,
-      servicos: r.servicos || [],
-      total: Number(r.total),
-      duracao: r.duracao,
-      data: r.data,
-      hora: String(r.hora).slice(0, 5),
-      cliente: r.cliente,
-      telefone: r.telefone,
-      status: r.status,
-      pagamento: r.pagamento,
-      confirmacaoEnviada: r.confirmacao_enviada,
-      criadoEm: r.criado_em,
-      finalizadoEm: r.finalizado_em
+      id: r.id, barbeiroId: r.barbeiro_id, barbeiroNome: r.barbeiro_nome,
+      servicos: r.servicos || [], total: Number(r.total), duracao: r.duracao,
+      data: r.data, hora: String(r.hora).slice(0, 5), cliente: r.cliente, telefone: r.telefone,
+      status: r.status, pagamento: r.pagamento, confirmacaoEnviada: r.confirmacao_enviada
     };
   }
-  const paraColuna = {
-    status: "status", pagamento: "pagamento",
-    confirmacaoEnviada: "confirmacao_enviada", finalizadoEm: "finalizado_em"
-  };
 
-  // Traduz erros do banco para mensagens que o cliente entende
-  function erroAmigavel(e) {
-    const msg = String((e && (e.message || e)) || "");
-    if (msg.includes("HORARIO_OCUPADO")) return { codigo: "ocupado", texto: "Esse horário acabou de ser ocupado. Escolha outro." };
-    if (msg.includes("LIMITE_AGENDAMENTOS")) return { codigo: "limite", texto: "Este telefone já tem 3 horários marcados. Fale com a barbearia para agendar mais." };
-    if (msg.includes("DATA_INVALIDA")) return { codigo: "data", texto: "Escolha uma data entre hoje e os próximos 4 meses." };
-    if (msg.toLowerCase().includes("fetch") || msg.toLowerCase().includes("network")) return { codigo: "rede", texto: "Sem conexão com o servidor. Confira sua internet e tente de novo." };
-    return { codigo: "erro", texto: "Não foi possível concluir. Tente de novo em instantes." };
-  }
+  // ---------- API ----------
+  window.Api = {
+    traduzir,
+    disponivel: temSupabase,
 
-  // ---------- Modo local (sem banco) ----------
-  const CHAVE = "barbearia_agendamentos";
-  const CHAVE_AJUSTES = "barbearia_ajustes";
-  function lerLocal(chave, padrao) {
-    try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch (e) { return padrao; }
-  }
-  function gravarLocal(chave, valor) {
-    try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
-    catch (e) { return false; }
-  }
-  function choca(i1, f1, i2, f2) { return i1 < f2 && f1 > i2; }
-
-  // ---------- Agenda (mesma interface nos dois modos; tudo assíncrono) ----------
-  window.Agenda = {
-    modo: nuvem ? "nuvem" : "local",
-
-    // Para o site do cliente: só hora e duração, nada de nomes
-    async ocupados(data, barbeiroId) {
-      if (!nuvem) {
-        return lerLocal(CHAVE, [])
-          .filter(a => a.data === data && a.barbeiroId === barbeiroId && a.status !== "cancelado")
-          .map(a => ({ hora: a.hora, duracao: a.duracao }));
-      }
-      const { data: linhas, error } = await sb.rpc("horarios_ocupados", { p_data: data, p_barbeiro: barbeiroId });
-      if (error) throw error;
-      return (linhas || []).map(r => ({ hora: String(r.hora).slice(0, 5), duracao: r.duracao }));
+    // ===== Site do cliente =====
+    async barbeariaPublica(slug) {
+      if (!sb) semSupabase();
+      return checar(await sb.rpc("barbearia_publica", { p_slug: slug }));
     },
-
-    // Cria o agendamento. Devolve { ok: true, id } ou { ok: false, codigo, texto }
-    async criar(ag) {
-      if (!nuvem) {
-        const lista = lerLocal(CHAVE, []);
-        const ini = Util.paraMin(ag.hora), fim = ini + ag.duracao;
-        const conflito = lista.some(o => o.data === ag.data && o.barbeiroId === ag.barbeiroId && o.status !== "cancelado"
-          && choca(ini, fim, Util.paraMin(o.hora), Util.paraMin(o.hora) + o.duracao));
-        if (conflito) return { ok: false, ...erroAmigavel("HORARIO_OCUPADO") };
-        const novo = { ...ag, id: Util.novoId(), status: "pendente", pagamento: null, confirmacaoEnviada: false, criadoEm: new Date().toISOString() };
-        lista.push(novo);
-        if (!gravarLocal(CHAVE, lista)) return { ok: false, codigo: "erro", texto: "Não foi possível salvar neste navegador." };
-        return { ok: true, id: novo.id };
-      }
-      const { data: id, error } = await sb.rpc("criar_agendamento", {
-        p_barbeiro_id: ag.barbeiroId, p_barbeiro_nome: ag.barbeiroNome, p_servicos: ag.servicos,
-        p_total: ag.total, p_duracao: ag.duracao, p_data: ag.data, p_hora: ag.hora,
-        p_cliente: ag.cliente, p_telefone: ag.telefone
+    async ocupados(barbeariaId, data, barbeiroId) {
+      if (!sb) semSupabase();
+      return checar(await sb.rpc("horarios_ocupados", { p_barbearia: barbeariaId, p_data: data, p_barbeiro: barbeiroId })) || [];
+    },
+    // Devolve { ok: true, ...dados } ou { ok: false, texto, ocupado }
+    async criarAgendamento(a) {
+      if (!sb) return { ok: false, texto: "Sem conexão com o servidor." };
+      const { data, error } = await sb.rpc("criar_agendamento", {
+        p_barbearia: a.barbeariaId, p_barbeiro: a.barbeiroId, p_servicos: a.servicosIds,
+        p_data: a.data, p_hora: a.hora, p_cliente: a.cliente, p_telefone: a.telefone
       });
-      if (error) return { ok: false, ...erroAmigavel(error) };
-      return { ok: true, id };
+      if (error) return { ok: false, texto: traduzir(error), ocupado: String(error.message).includes("HORARIO_OCUPADO") };
+      return { ok: true, ...data };
     },
 
-    // Para o painel: lista completa do dia
-    async doDia(data) {
-      if (!nuvem) return lerLocal(CHAVE, []).filter(a => a.data === data);
-      const { data: linhas, error } = await sb.from("agendamentos").select("*").eq("data", data).order("hora");
-      if (error) throw error;
+    // ===== Conta =====
+    async usuario() {
+      if (!sb) return null;
+      const { data } = await sb.auth.getSession();
+      return data && data.session ? data.session.user : null;
+    },
+    async entrar(email, senha) {
+      if (!sb) semSupabase();
+      checar(await sb.auth.signInWithPassword({ email: email.trim(), password: senha }));
+    },
+    // Devolve "confirmar" se precisa confirmar o e-mail, ou "logado"
+    async criarConta(email, senha) {
+      if (!sb) semSupabase();
+      const voltar = location.href.split("#")[0].split("?")[0];
+      const data = checar(await sb.auth.signUp({ email: email.trim(), password: senha, options: { emailRedirectTo: voltar } }));
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new ErroApp("Este e-mail já tem conta. Use a aba Entrar.");
+      }
+      return data.session ? "logado" : "confirmar";
+    },
+    async sair() { if (sb) await sb.auth.signOut(); },
+
+    // ===== Painel do gestor =====
+    async minhaBarbearia() {
+      const u = await this.usuario();
+      if (!u) return null;
+      const linhas = checar(await sb.from("barbearias").select("*").eq("dono_id", u.id));
+      return linhas && linhas[0] ? linhas[0] : null;
+    },
+    async linkDisponivel(slug) {
+      return checar(await sb.rpc("slug_disponivel", { p_slug: slug })) === true;
+    },
+    async cadastrarBarbearia(d) {
+      return checar(await sb.rpc("cadastrar_barbearia", {
+        p_nome: d.nome, p_slug: d.slug, p_responsavel: d.responsavel, p_telefone: d.telefone, p_cidade: d.cidade
+      }));
+    },
+    async salvarBarbearia(id, campos) {
+      checar(await sb.from("barbearias").update(campos).eq("id", id));
+    },
+
+    async listar(tabela, barbeariaId) {
+      const linhas = checar(await sb.from(tabela).select("*").eq("barbearia_id", barbeariaId).order("ordem"));
+      return linhas || [];
+    },
+    async inserir(tabela, obj) { checar(await sb.from(tabela).insert(obj)); },
+    async atualizar(tabela, id, campos) { checar(await sb.from(tabela).update(campos).eq("id", id)); },
+    async apagar(tabela, id) { checar(await sb.from(tabela).delete().eq("id", id)); },
+
+    async agendaDoDia(barbeariaId, data) {
+      const linhas = checar(await sb.from("agendamentos").select("*")
+        .eq("barbearia_id", barbeariaId).eq("data", data).order("hora"));
       return (linhas || []).map(daLinha);
     },
-
-    async buscar(id) {
-      if (!nuvem) return lerLocal(CHAVE, []).find(a => a.id === id) || null;
-      const { data: linhas, error } = await sb.from("agendamentos").select("*").eq("id", id);
-      if (error) throw error;
-      return linhas && linhas[0] ? daLinha(linhas[0]) : null;
+    async atualizarAgendamento(id, m) {
+      const mapa = { status: "status", pagamento: "pagamento", confirmacaoEnviada: "confirmacao_enviada", finalizadoEm: "finalizado_em" };
+      const campos = {};
+      for (const k in m) if (mapa[k]) campos[mapa[k]] = m[k];
+      checar(await sb.from("agendamentos").update(campos).eq("id", id));
     },
 
-    async atualizar(id, mudancas) {
-      if (!nuvem) {
-        const lista = lerLocal(CHAVE, []);
-        const i = lista.findIndex(a => a.id === id);
-        if (i >= 0) { Object.assign(lista[i], mudancas); gravarLocal(CHAVE, lista); }
-        return true;
-      }
-      const linha = {};
-      for (const k in mudancas) if (paraColuna[k]) linha[paraColuna[k]] = mudancas[k];
-      const { error } = await sb.from("agendamentos").update(linha).eq("id", id);
-      if (error) throw error;
-      return true;
-    }
-  };
-
-  // ---------- Ajustes (WhatsApp do gestor, mensagem, QR Code, Pix) ----------
-  const camposAjustes = {
-    whatsapp: "whatsapp", mensagemConfirmacao: "mensagem_confirmacao",
-    qrImagem: "qr_imagem", qrTexto: "qr_texto", pixChave: "pix_chave"
-  };
-  window.Ajustes = {
-    // Busca os ajustes e aplica em BARBEARIA. Chame uma vez ao abrir a página.
-    async carregar() {
-      if (!nuvem) {
-        const aj = lerLocal(CHAVE_AJUSTES, {});
-        for (const k in camposAjustes) if (aj[k] !== undefined) C[k] = aj[k];
-        return;
-      }
-      const { data: linhas, error } = await sb.from("ajustes").select("*").eq("id", 1);
-      if (error) throw error;
-      const r = linhas && linhas[0];
-      if (!r) return;
-      for (const k in camposAjustes) {
-        const v = r[camposAjustes[k]];
-        if (v !== null && v !== undefined && !(k === "mensagemConfirmacao" && !v) && !(k === "qrTexto" && v === null)) C[k] = v;
-      }
+    // ===== Painel master =====
+    async souSuperAdmin() {
+      if (!sb) return false;
+      const { data, error } = await sb.rpc("is_super_admin");
+      return !error && data === true;
     },
-    async salvar(mudancas) {
-      if (!nuvem) {
-        const aj = lerLocal(CHAVE_AJUSTES, {});
-        Object.assign(aj, mudancas);
-        if (!gravarLocal(CHAVE_AJUSTES, aj)) throw new Error("Não foi possível salvar neste navegador.");
-        Object.assign(C, mudancas);
-        return true;
-      }
-      const linha = { atualizado_em: new Date().toISOString() };
-      for (const k in mudancas) if (camposAjustes[k]) linha[camposAjustes[k]] = mudancas[k];
-      const { error } = await sb.from("ajustes").update(linha).eq("id", 1);
-      if (error) throw error;
-      Object.assign(C, mudancas);
-      return true;
-    }
-  };
-
-  // ---------- Login do gestor ----------
-  window.Gestor = {
-    // Já está logado como gestor?
-    async logado() {
-      if (!nuvem) {
-        try { return sessionStorage.getItem("barbearia_admin") === "ok"; } catch (e) { return false; }
-      }
-      const { data } = await sb.auth.getSession();
-      if (!data || !data.session) return false;
-      const { data: ok, error } = await sb.rpc("is_gestor");
-      return !error && ok === true;
+    async todasBarbearias() {
+      const linhas = checar(await sb.from("barbearias")
+        .select("id,nome,slug,responsavel,telefone,cidade,email,status,criado_em,status_em")
+        .order("criado_em", { ascending: false }));
+      return linhas || [];
     },
-    // Devolve null se deu certo, ou o texto do erro
-    async entrar(email, senha) {
-      if (!nuvem) {
-        if (senha === String(C.pinAdmin)) {
-          try { sessionStorage.setItem("barbearia_admin", "ok"); } catch (e) {}
-          return null;
-        }
-        return "Senha incorreta";
-      }
-      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha });
-      if (error) return "E-mail ou senha incorretos";
-      const { data: ok } = await sb.rpc("is_gestor");
-      if (ok !== true) { await sb.auth.signOut(); return "Este e-mail não está cadastrado como gestor"; }
-      return null;
-    },
-    async sair() {
-      if (!nuvem) { try { sessionStorage.removeItem("barbearia_admin"); } catch (e) {} return; }
-      await sb.auth.signOut();
+    async definirStatus(id, status) {
+      checar(await sb.rpc("definir_status_barbearia", { p_id: id, p_status: status }));
     }
   };
 })();

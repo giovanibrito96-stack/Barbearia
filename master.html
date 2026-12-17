@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Painel Master</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style>
+    body { background-color: #0F172A; color: #F8FAFC; font-family: 'Inter', sans-serif; }
+    .card-dark { background-color: #1E293B; border: 1px solid #334155; }
+    .campo { width: 100%; background-color: #0F172A; border: 1px solid #334155; border-radius: .5rem; padding: .5rem .75rem; font-size: .875rem; color: #fff; }
+    .campo:focus { outline: none; border-color: #8B5CF6; }
+    .filtro-ativo { background-color: #8B5CF6 !important; color: #fff !important; }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <div id="tela-carregando" class="fixed inset-0 flex items-center justify-center text-slate-400">
+    <i class="fa-solid fa-spinner fa-spin mr-2"></i> Carregando...
+  </div>
+
+  <!-- Login -->
+  <div id="tela-login" class="hidden min-h-screen flex items-center justify-center p-4">
+    <form id="form-login" class="card-dark rounded-2xl p-6 w-full max-w-sm space-y-4">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 mx-auto rounded-lg bg-violet-500 flex items-center justify-center text-white text-xl">
+          <i class="fa-solid fa-crown"></i>
+        </div>
+        <h2 class="font-bold text-lg" id="titulo-login">Painel Master</h2>
+      </div>
+      <input id="login-email" type="email" required placeholder="E-mail" autocomplete="username" class="campo">
+      <input id="login-senha" type="password" required placeholder="Senha" autocomplete="current-password" class="campo">
+      <p id="login-erro" class="hidden text-sm text-rose-400"></p>
+      <button id="login-btn" class="w-full bg-violet-500 hover:bg-violet-400 text-white font-bold py-2 rounded-lg transition disabled:opacity-50">Entrar</button>
+    </form>
+  </div>
+
+  <!-- Painel -->
+  <div id="tela-painel" class="hidden">
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+      <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-violet-500 flex items-center justify-center text-white"><i class="fa-solid fa-crown"></i></div>
+          <div>
+            <h1 class="font-bold text-lg" id="titulo-painel">Painel Master</h1>
+            <p class="text-xs text-slate-400">Aprovação e controle das barbearias</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-atualizar" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-sm"><i class="fa-solid fa-rotate mr-1"></i>Atualizar</button>
+          <button id="btn-sair" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white px-3 py-2 rounded-lg text-sm" title="Sair"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-5">
+      <div id="erro" class="hidden rounded-xl p-4 bg-rose-500/10 border border-rose-500/40 text-sm text-rose-300"></div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="contadores"></div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap gap-1 bg-slate-900 p-1 rounded-lg text-sm" id="filtros"></div>
+        <input id="busca" placeholder="Buscar por nome, cidade, e-mail..." class="campo sm:max-w-xs ml-auto">
+      </div>
+
+      <div id="lista" class="space-y-3"></div>
+    </main>
+  </div>
+
+  <script>
+    const U = window.Util;
+    const $ = id => document.getElementById(id);
+    const STATUS = {
+      pendente:  { nome: "Pendentes",  cor: "amber",   badge: "Em análise" },
+      ativa:     { nome: "Ativas",     cor: "emerald", badge: "Ativa" },
+      bloqueada: { nome: "Bloqueadas", cor: "rose",    badge: "Bloqueada" },
+      recusada:  { nome: "Recusadas",  cor: "slate",   badge: "Recusada" }
+    };
+    let todas = [], filtro = "pendente";
+
+    function tela(id) { ["tela-carregando", "tela-login", "tela-painel"].forEach(t => $(t).classList.toggle("hidden", t !== id)); }
+    function erro(msg) { $("erro").textContent = msg || ""; $("erro").classList.toggle("hidden", !msg); }
+
+    async function iniciar() {
+      $("titulo-login").textContent = PLATAFORMA.nome + " · Master";
+      $("titulo-painel").textContent = PLATAFORMA.nome + " · Master";
+      if (!Api.disponivel) { tela("tela-login"); mostrarErroLogin("Não foi possível carregar o sistema. Recarregue a página."); return; }
+      tela("tela-carregando");
+      const u = await Api.usuario();
+      if (!u) { tela("tela-login"); return; }
+      if (!(await Api.souSuperAdmin())) {
+        await Api.sair();
+        tela("tela-login");
+        mostrarErroLogin("Esta conta não tem acesso ao painel master.");
+        return;
+      }
+      tela("tela-painel");
+      carregar();
+    }
+
+    function mostrarErroLogin(msg) { $("login-erro").textContent = msg; $("login-erro").classList.remove("hidden"); }
+    $("form-login").addEventListener("submit", async e => {
+      e.preventDefault();
+      $("login-erro").classList.add("hidden");
+      $("login-btn").disabled = true;
+      try { await Api.entrar($("login-email").value, $("login-senha").value); $("login-senha").value = ""; await iniciar(); }
+      catch (err) { mostrarErroLogin(err.message); }
+      $("login-btn").disabled = false;
+    });
+    $("btn-sair").addEventListener("click", async () => { await Api.sair(); location.reload(); });
+    $("btn-atualizar").addEventListener("click", () => carregar());
+    $("busca").addEventListener("input", () => desenhar());
+
+    async function carregar() {
+      try { todas = await Api.todasBarbearias(); erro(null); }
+      catch (err) { erro("Não foi possível carregar as barbearias. " + err.message); }
+      desenhar();
+    }
+
+    function desenhar() {
+      const cont = s => todas.filter(b => b.status === s).length;
+      $("contadores").innerHTML = Object.entries(STATUS).map(([k, s]) => `
+        <div class="card-dark rounded-xl p-4 border-l-4 border-l-${s.cor}-500">
+          <p class="text-xs text-slate-400 uppercase font-semibold">${s.nome}</p>
+          <p class="text-2xl font-bold text-white">${cont(k)}</p>
+        </div>`).join("");
+
+      const filtros = [...Object.entries(STATUS).map(([k, s]) => [k, s.nome]), ["todas", "Todas"]];
+      $("filtros").innerHTML = filtros.map(([k, n]) =>
+        `<button data-f="${k}" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-white ${filtro === k ? "filtro-ativo" : ""}">${n}${k === "pendente" && cont("pendente") ? ` <span class="ml-1 bg-amber-500 text-slate-950 text-xs font-bold px-1.5 rounded-full">${cont("pendente")}</span>` : ""}</button>`).join("");
+
+      const q = $("busca").value.trim().toLowerCase();
+      const lista = todas.filter(b => (filtro === "todas" || b.status === filtro) &&
+        (!q || [b.nome, b.slug, b.responsavel, b.cidade, b.email, b.telefone].join(" ").toLowerCase().includes(q)));
+
+      $("lista").innerHTML = lista.length ? lista.map(card).join("") :
+        `<div class="card-dark rounded-xl p-8 text-center text-slate-400"><i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>Nenhuma barbearia aqui.</div>`;
+    }
+    $("filtros").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { filtro = b.dataset.f; desenhar(); } });
+
+    function dataHora(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function card(b) {
+      const s = STATUS[b.status];
+      const fone = U.foneWhats(b.telefone);
+      const btn = (acao, texto, icone, cor) =>
+        `<button data-acao="${acao}" data-id="${b.id}" class="bg-${cor}-600 hover:bg-${cor}-500 text-white text-sm px-3 py-2 rounded-lg transition"><i class="fa-solid ${icone} mr-1"></i>${texto}</button>`;
+      const acoes = {
+        pendente:  btn("ativa", "Aprovar", "fa-check", "emerald") + btn("recusada", "Recusar", "fa-xmark", "rose"),
+        ativa:     btn("bloqueada", "Bloquear", "fa-lock", "rose"),
+        bloqueada: btn("ativa", "Desbloquear", "fa-lock-open", "emerald"),
+        recusada:  btn("ativa", "Aprovar", "fa-check", "emerald")
+      }[b.status];
+      return `
+      <div class="card-dark rounded-xl p-4 flex flex-col md:flex-row md:items-center gap-4">
+        <div class="flex-1 min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-semibold text-white">${U.esc(b.nome)}</p>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-${s.cor}-500/15 text-${s.cor}-400">${s.badge}</span>
+          </div>
+          <p class="text-sm text-slate-300"><i class="fa-solid fa-user w-4 text-slate-500"></i> ${U.esc(b.responsavel)} · <i class="fa-solid fa-location-dot text-slate-500"></i> ${U.esc(b.cidade)}</p>
+          <p class="text-sm">
+            ${fone ? `<a href="https://wa.me/${fone}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>${U.esc(b.telefone)}</a>` : ""}
+            <a href="mailto:${U.esc(b.email)}" class="text-slate-400 hover:text-white ml-3"><i class="fa-regular fa-envelope mr-1"></i>${U.esc(b.email)}</a>
+          </p>
+          <p class="text-xs text-slate-500 break-all">
+            <i class="fa-solid fa-link mr-1"></i><a href="${U.esc(U.linkBarbearia(b.slug))}" target="_blank" rel="noopener" class="hover:text-slate-300">${U.esc(b.slug)}</a>
+            · Cadastro: ${dataHora(b.criado_em)}${b.status_em ? ` · Última mudança: ${dataHora(b.status_em)}` : ""}
+          </p>
+        </div>
+        <div class="flex gap-2 shrink-0">${acoes}</div>
+      </div>`;
+    }
+
+    $("lista").addEventListener("click", async e => {
+      const btn = e.target.closest("[data-acao]");
+      if (!btn) return;
+      const b = todas.find(x => x.id === btn.dataset.id);
+      const novo = btn.dataset.acao;
+      const frases = {
+        ativa: b.status === "bloqueada" ? `Desbloquear ${b.nome}? O link volta a aceitar agendamentos.` : `Aprovar ${b.nome}? O gestor ganha acesso ao painel e o link passa a funcionar.`,
+        recusada: `Recusar o cadastro de ${b.nome}?`,
+        bloqueada: `Bloquear ${b.nome}? O gestor perde acesso ao painel e o link para de aceitar agendamentos. Os dados ficam guardados.`
+      };
+      if (!confirm(frases[novo])) return;
+      btn.disabled = true;
+      try { await Api.definirStatus(b.id, novo); await carregar(); }
+      catch (err) { alert(err.message); btn.disabled = false; }
+    });
+
+    iniciar();
+  </script>
+</body>
+</html>

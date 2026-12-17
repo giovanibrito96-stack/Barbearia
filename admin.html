@@ -6,6 +6,7 @@
   <title>Painel do Barbeiro - Gestão & Caixa</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style>
     body { background-color: #0F172A; color: #F8FAFC; font-family: 'Inter', sans-serif; }
@@ -22,10 +23,12 @@
         <i class="fa-solid fa-lock"></i>
       </div>
       <h2 class="font-bold text-lg">Área do Barbeiro</h2>
-      <input id="lock-pin" type="password" inputmode="numeric" placeholder="Senha" autocomplete="current-password"
+      <input id="lock-email" type="email" placeholder="E-mail do gestor" autocomplete="username"
+        class="hidden w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-center text-white focus:outline-none focus:border-amber-500">
+      <input id="lock-pin" type="password" placeholder="Senha" autocomplete="current-password"
         class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-center text-white focus:outline-none focus:border-amber-500">
       <p id="lock-error" class="hidden text-sm text-rose-400">Senha incorreta</p>
-      <button class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-lg transition">Entrar</button>
+      <button id="lock-btn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-lg transition disabled:opacity-50">Entrar</button>
       <a href="index.html" class="block text-xs text-slate-400 hover:text-amber-500">Voltar ao site</a>
     </form>
   </div>
@@ -54,11 +57,23 @@
         <a href="index.html" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-sm transition">
           <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Ver Site
         </a>
+        <button id="btn-logout" title="Sair" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white px-3 py-2 rounded-lg text-sm transition">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
       </div>
     </div>
   </header>
 
   <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- Aviso de modo de teste (sem banco de dados) -->
+    <div id="local-warning" class="hidden rounded-xl p-4 bg-blue-500/10 border border-blue-500/40 text-sm text-blue-300">
+      <i class="fa-solid fa-flask mr-1"></i> <strong>Modo de teste:</strong> os agendamentos ficam salvos só neste navegador.
+      Para receber os agendamentos dos clientes, preencha <code>supabaseUrl</code> e <code>supabaseChave</code> no config.js.
+    </div>
+
+    <!-- Erro de conexão -->
+    <div id="load-error" class="hidden rounded-xl p-4 bg-rose-500/10 border border-rose-500/40 text-sm text-rose-300"></div>
 
     <!-- Aviso quando o WhatsApp do gestor não está cadastrado -->
     <div id="whats-warning" class="hidden rounded-xl p-4 bg-amber-500/10 border border-amber-500/40 text-sm text-amber-300 flex flex-wrap items-center justify-between gap-3">
@@ -186,17 +201,44 @@
     const U = window.Util;
     const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", cartao: "Cartão" };
 
-    // ---------- Senha ----------
+    // ---------- Login ----------
     const lock = document.getElementById("lock");
-    function liberar() { lock.classList.add("hidden"); render(); }
-    document.getElementById("lock-form").addEventListener("submit", e => {
+    const lockEmail = document.getElementById("lock-email");
+    const lockPin = document.getElementById("lock-pin");
+    const lockErr = document.getElementById("lock-error");
+    const lockBtn = document.getElementById("lock-btn");
+    const NUVEM = Agenda.modo === "nuvem";
+
+    if (NUVEM) {
+      lockEmail.classList.remove("hidden");
+    } else {
+      lockPin.setAttribute("inputmode", "numeric");
+      document.getElementById("local-warning").classList.remove("hidden");
+    }
+
+    async function liberar() {
+      lock.classList.add("hidden");
+      try { await Ajustes.carregar(); } catch (e) {}
+      render();
+      iniciarAtualizacao();
+    }
+
+    document.getElementById("lock-form").addEventListener("submit", async e => {
       e.preventDefault();
-      if (document.getElementById("lock-pin").value === String(C.pinAdmin)) {
-        try { sessionStorage.setItem("barbearia_admin", "ok"); } catch (e) {}
-        liberar();
-      } else {
-        document.getElementById("lock-error").classList.remove("hidden");
-      }
+      lockErr.classList.add("hidden");
+      lockBtn.disabled = true; lockBtn.textContent = "Entrando...";
+      let erro;
+      try { erro = await Gestor.entrar(lockEmail.value, lockPin.value); }
+      catch (err) { erro = "Sem conexão. Tente de novo."; }
+      lockBtn.disabled = false; lockBtn.textContent = "Entrar";
+      if (erro) { lockErr.textContent = erro; lockErr.classList.remove("hidden"); return; }
+      lockPin.value = "";
+      liberar();
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", async () => {
+      await Gestor.sair();
+      location.reload();
     });
 
     // ---------- Filtros ----------
@@ -205,21 +247,50 @@
     const elCancel = document.getElementById("show-cancelled");
     elDate.value = U.hoje();
     elBarber.innerHTML += C.barbeiros.map(b => `<option value="${U.esc(b.id)}">${U.esc(b.nome)}</option>`).join("");
-    [elDate, elBarber, elCancel].forEach(el => el.addEventListener("change", render));
+    elDate.addEventListener("change", () => render());
+    elBarber.addEventListener("change", () => desenhar());
+    elCancel.addEventListener("change", () => desenhar());
 
-    // Atualiza sozinho quando chega agendamento novo em outra aba
-    window.addEventListener("storage", render);
-
-    function agendamentosFiltrados() {
-      return Agenda.doDia(elDate.value)
-        .filter(a => !elBarber.value || a.barbeiroId === elBarber.value)
-        .sort((a, b) => a.hora.localeCompare(b.hora));
+    // Atualiza sozinho: a cada 30 segundos, ao voltar para a aba e (no modo teste) quando outra aba salva
+    let timer = null;
+    function iniciarAtualizacao() {
+      if (timer) return;
+      timer = setInterval(() => { if (!document.hidden && !algumModalAberto()) render(); }, 30000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+      if (!NUVEM) window.addEventListener("storage", () => render());
+    }
+    function algumModalAberto() {
+      return !document.getElementById("pay-modal").classList.contains("hidden")
+          || !document.getElementById("settings-modal").classList.contains("hidden");
     }
 
     // ---------- Render ----------
-    function render() {
+    let listaDoDia = [];   // todos os agendamentos do dia carregados
+    let pedido = 0;
+
+    async function render() {
+      const meu = ++pedido;
+      const elErro = document.getElementById("load-error");
+      try {
+        const lista = await Agenda.doDia(elDate.value);
+        if (meu !== pedido) return;
+        listaDoDia = lista;
+        elErro.classList.add("hidden");
+      } catch (err) {
+        if (meu !== pedido) return;
+        elErro.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Não foi possível carregar a agenda. Confira a internet.
+          <button type="button" class="underline ml-1" onclick="render()">Tentar de novo</button>`;
+        elErro.classList.remove("hidden");
+        if (String(err && err.message).toLowerCase().includes("jwt")) location.reload(); // sessão expirou
+      }
+      desenhar();
+    }
+
+    function desenhar() {
       document.getElementById("whats-warning").classList.toggle("hidden", !!C.whatsapp);
-      const lista = agendamentosFiltrados();
+      const lista = listaDoDia
+        .filter(a => !elBarber.value || a.barbeiroId === elBarber.value)
+        .sort((a, b) => a.hora.localeCompare(b.hora));
       const finalizados = lista.filter(a => a.status === "finalizado");
       const pendentes = lista.filter(a => a.status === "pendente");
       const soma = arr => arr.reduce((s, a) => s + a.total, 0);
@@ -305,18 +376,23 @@
     let pagandoId = null;
     const payModal = document.getElementById("pay-modal");
 
-    document.getElementById("appointments").addEventListener("click", e => {
+    async function salvarMudanca(id, mudancas) {
+      try { await Agenda.atualizar(id, mudancas); }
+      catch (err) { alert("Não foi possível salvar. Confira a internet e tente de novo."); }
+      await render();
+    }
+
+    document.getElementById("appointments").addEventListener("click", async e => {
       // Marca que a confirmação foi enviada (o link abre o WhatsApp normalmente)
       const conf = e.target.closest("a[data-confirmar]");
       if (conf) {
-        Agenda.atualizar(conf.dataset.confirmar, { confirmacaoEnviada: true });
-        setTimeout(render, 300);
+        salvarMudanca(conf.dataset.confirmar, { confirmacaoEnviada: true });
         return;
       }
       const btn = e.target.closest("button[data-acao]");
       if (!btn) return;
       const id = btn.dataset.id;
-      const ag = Agenda.todos().find(a => a.id === id);
+      const ag = listaDoDia.find(a => a.id === id);
       if (!ag) return;
 
       if (btn.dataset.acao === "finalizar") {
@@ -326,27 +402,30 @@
         payModal.classList.remove("hidden");
       } else if (btn.dataset.acao === "cancelar") {
         if (confirm(`Cancelar o horário de ${ag.cliente} às ${ag.hora}? O horário volta a ficar livre no site.`)) {
-          Agenda.atualizar(id, { status: "cancelado" }); render();
+          salvarMudanca(id, { status: "cancelado" });
         }
       } else if (btn.dataset.acao === "reabrir") {
         if (ag.status === "cancelado") {
+          let atual = listaDoDia;
+          try { atual = await Agenda.doDia(ag.data); } catch (err) {}
           const ini = U.paraMin(ag.hora), fim = ini + ag.duracao;
-          const conflito = Agenda.doDia(ag.data).some(o => o.id !== ag.id && o.status !== "cancelado"
+          const conflito = atual.some(o => o.id !== ag.id && o.status !== "cancelado"
             && o.barbeiroId === ag.barbeiroId && ini < U.paraMin(o.hora) + o.duracao && fim > U.paraMin(o.hora));
           if (conflito) { alert("Esse horário já foi ocupado por outro cliente."); return; }
         }
-        Agenda.atualizar(id, { status: "pendente", pagamento: null }); render();
+        salvarMudanca(id, { status: "pendente", pagamento: null, finalizadoEm: null });
       }
     });
 
     document.getElementById("pay-options").addEventListener("click", e => {
       const btn = e.target.closest(".pay");
       if (!btn || !pagandoId) return;
-      Agenda.atualizar(pagandoId, { status: "finalizado", pagamento: btn.dataset.pg, finalizadoEm: new Date().toISOString() });
+      const id = pagandoId;
       pagandoId = null;
       payModal.classList.add("hidden");
-      render();
+      salvarMudanca(id, { status: "finalizado", pagamento: btn.dataset.pg, finalizadoEm: new Date().toISOString() });
     });
+
     // ---------- Configurações ----------
     const setModal = document.getElementById("settings-modal");
     const setWhats = document.getElementById("set-whats");
@@ -386,7 +465,7 @@
       }
     }
 
-    // Reduz a imagem para no máximo 600px, para caber no armazenamento do navegador
+    // Reduz a imagem para no máximo 600px, para ficar leve
     function reduzirImagem(arquivo) {
       return new Promise((ok, falha) => {
         const leitor = new FileReader();
@@ -443,7 +522,7 @@
       setErr.classList.add("hidden"); setSaved.classList.add("hidden");
     });
 
-    document.getElementById("settings-form").addEventListener("submit", e => {
+    document.getElementById("settings-form").addEventListener("submit", async e => {
       e.preventDefault();
       const fone = lerFone();
       if (fone === null) { setErr.classList.remove("hidden"); return; }
@@ -455,12 +534,18 @@
         pixChave: document.getElementById("set-pix").value.trim()
       };
       if (qrPendente !== null) mudancas.qrImagem = qrPendente;
-      if (Ajustes.salvar(mudancas)) {
+      const botao = e.submitter || e.target.querySelector("button:not([type])");
+      botao.disabled = true;
+      try {
+        await Ajustes.salvar(mudancas);
         qrPendente = null;
         setSaved.classList.remove("hidden");
-        render();
+        desenhar();
         setTimeout(() => setModal.classList.add("hidden"), 900);
+      } catch (err) {
+        alert("Não foi possível salvar. " + (NUVEM ? "Confira a internet e tente de novo." : "A imagem pode ser grande demais para o navegador."));
       }
+      botao.disabled = false;
     });
 
     // Manda um exemplo da mensagem para o próprio número do gestor, para ele ver como fica
@@ -479,8 +564,8 @@
 
     document.getElementById("pay-cancel").addEventListener("click", () => { pagandoId = null; payModal.classList.add("hidden"); });
 
-    // Já entrou nesta aba? Pula a senha
-    try { if (sessionStorage.getItem("barbearia_admin") === "ok") liberar(); } catch (e) {}
+    // Já entrou antes? Pula o login
+    Gestor.logado().then(ok => { if (ok) liberar(); }).catch(() => {});
   </script>
 </body>
 </html>

@@ -6,6 +6,7 @@
   <title>Agendamento - Barbearia</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style>
     body { background-color: #0F172A; color: #F8FAFC; font-family: 'Inter', sans-serif; }
@@ -127,7 +128,9 @@
     const C = window.BARBEARIA;
     const U = window.Util;
 
-    const estado = { barbeiro: null, servicos: [], hora: null };
+    const estado = { barbeiro: null, servicos: [], hora: null, salvando: false };
+    let ocupadosCache = { chave: "", lista: null };
+    let pedidoAtual = 0;
 
     const elBarbers  = document.getElementById("barbers-list");
     const elServices = document.getElementById("services-list");
@@ -143,12 +146,8 @@
     elDate.min = U.hoje();
     elDate.value = U.hoje();
 
-    function duracaoTotal() {
-      return estado.servicos.reduce((s, sv) => s + sv.duracao, 0);
-    }
-    function precoTotal() {
-      return estado.servicos.reduce((s, sv) => s + sv.preco, 0);
-    }
+    function duracaoTotal() { return estado.servicos.reduce((s, sv) => s + sv.duracao, 0); }
+    function precoTotal()   { return estado.servicos.reduce((s, sv) => s + sv.preco, 0); }
 
     // ---------- Barbeiros ----------
     function renderBarbeiros() {
@@ -204,12 +203,19 @@
     });
 
     // ---------- Horários ----------
-    function horariosDisponiveis(data, barbeiroId, duracao) {
+    // Busca no banco (ou no navegador) os horários já ocupados do barbeiro no dia
+    async function buscarOcupados(data, barbeiroId, forcar) {
+      const chave = data + "|" + barbeiroId;
+      if (!forcar && ocupadosCache.chave === chave && ocupadosCache.lista) return ocupadosCache.lista;
+      const lista = await Agenda.ocupados(data, barbeiroId);
+      ocupadosCache = { chave, lista };
+      return lista;
+    }
+
+    function montarHorarios(data, duracao, ocupados) {
       const abre = U.paraMin(C.abertura), fecha = U.paraMin(C.fechamento);
       const almoco = C.almoco ? [U.paraMin(C.almoco.inicio), U.paraMin(C.almoco.fim)] : null;
-      const ocupados = Agenda.doDia(data)
-        .filter(a => a.barbeiroId === barbeiroId && a.status !== "cancelado")
-        .map(a => [U.paraMin(a.hora), U.paraMin(a.hora) + a.duracao]);
+      const blocos = ocupados.map(o => [U.paraMin(o.hora), U.paraMin(o.hora) + o.duracao]);
       const ehHoje = data === U.hoje();
       const agora = U.agoraMin();
       const choca = (i, f, [a, b]) => i < b && f > a;
@@ -220,13 +226,14 @@
         let livre = true;
         if (ehHoje && ini <= agora) livre = false;
         if (almoco && choca(ini, fim, almoco)) livre = false;
-        if (ocupados.some(o => choca(ini, fim, o))) livre = false;
+        if (blocos.some(o => choca(ini, fim, o))) livre = false;
         lista.push({ hora: U.paraHora(ini), livre });
       }
       return lista;
     }
 
-    function renderHorarios() {
+    async function renderHorarios(forcar) {
+      const meuPedido = ++pedidoAtual;
       elSlots.innerHTML = "";
       const data = elDate.value;
       if (!estado.barbeiro || estado.servicos.length === 0) {
@@ -241,12 +248,21 @@
         elSlotsMsg.textContent = "Não abrimos neste dia. Escolha outra data.";
         return;
       }
-      const lista = horariosDisponiveis(data, estado.barbeiro.id, duracaoTotal());
-      if (!lista.some(h => h.livre)) {
-        elSlotsMsg.textContent = "Sem horários livres nesta data. Tente outro dia ou outro profissional.";
-      } else {
-        elSlotsMsg.textContent = "";
+
+      elSlotsMsg.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Carregando horários...`;
+      let ocupados;
+      try {
+        ocupados = await buscarOcupados(data, estado.barbeiro.id, forcar);
+      } catch (err) {
+        if (meuPedido !== pedidoAtual) return;
+        elSlotsMsg.innerHTML = `Não foi possível carregar os horários. <button type="button" id="retry" class="text-amber-400 underline">Tentar de novo</button>`;
+        document.getElementById("retry").onclick = () => renderHorarios(true);
+        return;
       }
+      if (meuPedido !== pedidoAtual) return; // o cliente mudou a escolha enquanto carregava
+
+      const lista = montarHorarios(data, duracaoTotal(), ocupados);
+      elSlotsMsg.textContent = lista.some(h => h.livre) ? "" : "Sem horários livres nesta data. Tente outro dia ou outro profissional.";
       elSlots.innerHTML = lista.map(h => `
         <button type="button" data-hora="${h.hora}" ${h.livre ? "" : "disabled"}
           class="slot rounded-lg py-2 text-sm font-medium border transition
@@ -274,37 +290,45 @@
       if (estado.hora) partes.push(U.dataBR(elDate.value) + " às " + estado.hora);
       document.getElementById("summary-text").textContent = partes.length ? partes.join(" · ") : "Escolha profissional, serviço e horário";
       document.getElementById("summary-total").textContent = U.reais(precoTotal());
-      elBtn.disabled = !(estado.barbeiro && estado.servicos.length && estado.hora
+      elBtn.disabled = estado.salvando || !(estado.barbeiro && estado.servicos.length && estado.hora
         && elName.value.trim().length >= 2 && telefoneValido(elPhone.value));
     }
     elName.addEventListener("input", atualizarResumo);
     elPhone.addEventListener("input", atualizarResumo);
 
-    elBtn.addEventListener("click", () => {
-      const data = elDate.value;
-      // Confere de novo se o horário ainda está livre (outra aba pode ter reservado)
-      const ainda = horariosDisponiveis(data, estado.barbeiro.id, duracaoTotal()).find(h => h.hora === estado.hora);
-      if (!ainda || !ainda.livre) {
-        alert("Esse horário acabou de ser ocupado. Escolha outro.");
-        estado.hora = null; renderHorarios(); atualizarResumo();
-        return;
-      }
+    elBtn.addEventListener("click", async () => {
+      if (estado.salvando) return;
+      estado.salvando = true;
+      const textoBotao = elBtn.innerHTML;
+      elBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Salvando...`;
+      atualizarResumo();
+
       const ag = {
-        id: U.novoId(),
         barbeiroId: estado.barbeiro.id,
         barbeiroNome: estado.barbeiro.nome,
         servicos: estado.servicos.map(s => ({ nome: s.nome, preco: s.preco, duracao: s.duracao })),
         total: precoTotal(),
         duracao: duracaoTotal(),
-        data,
+        data: elDate.value,
         hora: estado.hora,
         cliente: elName.value.trim(),
-        telefone: elPhone.value.trim(),
-        status: "pendente",
-        pagamento: null,
-        criadoEm: new Date().toISOString()
+        telefone: elPhone.value.trim()
       };
-      if (!Agenda.adicionar(ag)) return;
+
+      let res;
+      try { res = await Agenda.criar(ag); }
+      catch (err) { res = { ok: false, codigo: "erro", texto: "Não foi possível concluir. Tente de novo em instantes." }; }
+
+      estado.salvando = false;
+      elBtn.innerHTML = textoBotao;
+
+      if (!res.ok) {
+        alert(res.texto);
+        if (res.codigo === "ocupado") { estado.hora = null; renderHorarios(true); }
+        atualizarResumo();
+        return;
+      }
+      ocupadosCache = { chave: "", lista: null };
       mostrarConfirmacao(ag);
     });
 
@@ -321,6 +345,8 @@
           + `dia ${U.dataBR(ag.data)} às ${ag.hora}. Nome: ${ag.cliente}.`;
         whats.href = "https://wa.me/" + U.foneWhats(C.whatsapp) + "?text=" + encodeURIComponent(msg);
         whats.classList.remove("hidden");
+      } else {
+        whats.classList.add("hidden");
       }
       const qr = document.getElementById("modal-qr");
       if (C.qrImagem) {
@@ -347,13 +373,17 @@
       e.target.textContent = "Copiado!";
       setTimeout(() => { e.target.textContent = "Copiar"; }, 1500);
     });
+
     document.getElementById("modal-close").addEventListener("click", () => {
       document.getElementById("modal").classList.add("hidden");
       estado.servicos = []; estado.hora = null;
-      renderServicos(); renderHorarios(); atualizarResumo();
+      renderServicos(); renderHorarios(true); atualizarResumo();
     });
 
+    // ---------- Início ----------
     renderBarbeiros(); renderServicos(); renderHorarios(); atualizarResumo();
+    // Carrega WhatsApp, QR Code e Pix cadastrados pelo gestor (não trava a página se falhar)
+    Ajustes.carregar().catch(() => {});
   </script>
 </body>
 </html>

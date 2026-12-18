@@ -3,457 +3,975 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0F172A">
-  <title>Agendamento - Barbearia</title>
+  <title>Painel do Barbeiro - Gestão & Caixa</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style>
     body { background-color: #0F172A; color: #F8FAFC; font-family: 'Inter', sans-serif; }
-    .gold-gradient { background: linear-gradient(135deg, #D97706 0%, #F59E0B 100%); }
     .card-dark { background-color: #1E293B; border: 1px solid #334155; }
-    .selected { border-color: #F59E0B !important; background-color: rgba(245, 158, 11, 0.12) !important; }
-    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+    .campo { width: 100%; background-color: #1E293B; border: 1px solid #334155; border-radius: .5rem; padding: .5rem .75rem; font-size: .875rem; color: #fff; }
+    .campo:focus { outline: none; border-color: #F59E0B; }
+    .bg-slate-800.campo, .card-dark .campo { background-color: #0F172A; }
+    .tab-ativa { color: #F59E0B; border-color: #F59E0B; }
+    input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); }
   </style>
 </head>
-<body class="min-h-screen pb-28">
+<body class="min-h-screen pb-12">
 
-  <!-- Cabeçalho -->
-  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
-    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full gold-gradient flex items-center justify-center text-slate-950 font-bold text-lg">
+  <!-- Carregando -->
+  <div id="tela-carregando" class="fixed inset-0 flex items-center justify-center text-slate-400">
+    <i class="fa-solid fa-spinner fa-spin mr-2"></i> Carregando...
+  </div>
+
+  <!-- ============ LOGIN / CRIAR CONTA ============ -->
+  <div id="tela-login" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="card-dark rounded-2xl p-6 w-full max-w-sm space-y-4">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 mx-auto rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 text-xl">
           <i class="fa-solid fa-scissors"></i>
         </div>
-        <div>
-          <h1 class="font-bold text-lg tracking-wide text-white" id="shop-name">Carregando...</h1>
-          <p class="text-xs text-amber-500">Agendamento Online</p>
-        </div>
+        <h2 class="font-bold text-lg" id="login-plataforma">Área do Barbeiro</h2>
       </div>
-      <a href="admin.html" class="text-xs text-slate-400 hover:text-amber-500 transition">
-        <i class="fa-solid fa-lock mr-1"></i> Área do Barbeiro
-      </a>
-    </div>
-  </header>
-
-  <!-- Mensagem quando a barbearia não pode ser aberta -->
-  <section id="unavailable" class="hidden max-w-md mx-auto px-4 pt-20 text-center space-y-3">
-    <div class="w-16 h-16 mx-auto rounded-full bg-slate-800 flex items-center justify-center text-2xl text-amber-500">
-      <i id="unavailable-icon" class="fa-solid fa-store-slash"></i>
-    </div>
-    <h2 id="unavailable-title" class="text-xl font-bold"></h2>
-    <p id="unavailable-text" class="text-slate-400 text-sm"></p>
-    <button id="unavailable-retry" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg text-sm">Tentar de novo</button>
-  </section>
-
-  <!-- Página inicial da plataforma (quando o endereço não tem ?b=) -->
-  <section id="landing" class="hidden max-w-3xl mx-auto px-4 pt-14 pb-10 space-y-10">
-    <div class="text-center space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-2xl gold-gradient flex items-center justify-center text-slate-950 text-2xl">
-        <i class="fa-solid fa-scissors"></i>
+      <div class="grid grid-cols-2 bg-slate-900 rounded-lg p-1 text-sm">
+        <button type="button" data-modo="entrar" class="modo-login py-2 rounded-md bg-slate-700 text-white">Entrar</button>
+        <button type="button" data-modo="criar" class="modo-login py-2 rounded-md text-slate-400">Criar conta</button>
       </div>
-      <h2 class="text-3xl sm:text-4xl font-bold" id="landing-nome"></h2>
-      <p class="text-slate-300 max-w-xl mx-auto">Agenda online para barbearias: seus clientes marcam horário pelo celular, você controla a agenda e o caixa num só lugar.</p>
-      <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-        <a href="admin.html#criar" class="gold-gradient text-slate-950 font-bold px-6 py-3 rounded-lg">Sou barbeiro, quero cadastrar minha barbearia</a>
-        <a href="admin.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-6 py-3 rounded-lg">Já tenho conta, entrar</a>
-      </div>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="card-dark rounded-xl p-5 space-y-2">
-        <i class="fa-solid fa-link text-amber-500 text-xl"></i>
-        <p class="font-semibold">Link próprio</p>
-        <p class="text-sm text-slate-400">Cada barbearia ganha um link para divulgar no Instagram e no WhatsApp.</p>
-      </div>
-      <div class="card-dark rounded-xl p-5 space-y-2">
-        <i class="fa-regular fa-calendar-check text-amber-500 text-xl"></i>
-        <p class="font-semibold">Agenda sem conflito</p>
-        <p class="text-sm text-slate-400">O cliente só vê os horários livres de cada barbeiro, sem marcar duas vezes.</p>
-      </div>
-      <div class="card-dark rounded-xl p-5 space-y-2">
-        <i class="fa-solid fa-cash-register text-amber-500 text-xl"></i>
-        <p class="font-semibold">Caixa do dia</p>
-        <p class="text-sm text-slate-400">Faturamento por Dinheiro, Pix e Cartão e confirmação pelo WhatsApp.</p>
-      </div>
-    </div>
-    <p class="text-center text-sm text-slate-500">É cliente e quer agendar? Use o link que a sua barbearia enviou.</p>
-  </section>
-
-  <main id="booking" class="hidden max-w-3xl mx-auto px-4 pt-6 space-y-8">
-
-    <!-- Passo 1: Escolha do Barbeiro -->
-    <section>
-      <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3">1. Escolha o Profissional</h2>
-      <div id="barbers-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-    </section>
-
-    <!-- Passo 2: Escolha dos Serviços -->
-    <section>
-      <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3">2. Selecione os Serviços</h2>
-      <div id="services-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-    </section>
-
-    <!-- Passo 3: Data e Horário -->
-    <section class="card-dark rounded-xl p-5 space-y-4">
-      <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">3. Data e Horário Disponível</h2>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1" for="booking-date">Data do Atendimento</label>
-        <input type="date" id="booking-date" class="w-full sm:w-auto bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
-      </div>
-      <div>
-        <p class="block text-xs text-slate-400 mb-2">Horários</p>
-        <div id="slots-list" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
-        <p id="slots-msg" class="text-sm text-slate-400"></p>
-      </div>
-    </section>
-
-    <!-- Passo 4: Dados do Cliente -->
-    <section class="card-dark rounded-xl p-5 space-y-4">
-      <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">4. Seus Dados</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1" for="client-name">Nome</label>
-          <input type="text" id="client-name" maxlength="60" placeholder="Seu nome" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1" for="client-phone">WhatsApp</label>
-          <input type="tel" id="client-phone" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="(11) 99999-9999" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Barra fixa de resumo -->
-  <div id="summary-bar" class="hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-40">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-      <div class="min-w-0">
-        <p class="text-xs text-slate-400 truncate" id="summary-text">Escolha profissional, serviço e horário</p>
-        <p class="text-lg font-bold text-amber-400" id="summary-total">R$ 0,00</p>
-      </div>
-      <button id="btn-confirm" disabled class="gold-gradient text-slate-950 font-bold px-5 py-3 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0">
-        Confirmar <i class="fa-solid fa-check ml-1"></i>
-      </button>
+      <form id="form-login" class="space-y-3">
+        <input id="login-email" type="email" required placeholder="E-mail" autocomplete="username" class="campo">
+        <input id="login-senha" type="password" required minlength="6" placeholder="Senha" autocomplete="current-password" class="campo">
+        <input id="login-senha2" type="password" minlength="6" placeholder="Repita a senha" autocomplete="new-password" class="campo hidden">
+        <p id="login-erro" class="hidden text-sm text-rose-400"></p>
+        <p id="login-ok" class="hidden text-sm text-emerald-400"></p>
+        <button id="login-btn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-lg transition disabled:opacity-50">Entrar</button>
+      </form>
+      <p id="login-dica" class="hidden text-xs text-slate-400 text-center">Depois de criar a conta, você cadastra sua barbearia e ela fica em análise até ser aprovada.</p>
     </div>
   </div>
 
-  <!-- Modal de confirmação -->
-  <div id="modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-    <div class="card-dark rounded-2xl p-6 max-w-sm w-full text-center space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl">
-        <i class="fa-solid fa-check"></i>
+  <!-- ============ CADASTRO DA BARBEARIA ============ -->
+  <div id="tela-cadastro" class="hidden min-h-screen flex items-center justify-center p-4">
+    <form id="form-cadastro" class="card-dark rounded-2xl p-6 w-full max-w-md space-y-4">
+      <div>
+        <h2 class="font-bold text-lg">Cadastre sua barbearia</h2>
+        <p class="text-sm text-slate-400">Depois de enviar, o cadastro passa por aprovação. Você recebe acesso ao painel assim que for aprovado.</p>
       </div>
-      <h3 class="text-xl font-bold">Agendamento confirmado!</h3>
-      <div id="modal-details" class="text-sm text-slate-300 space-y-1"></div>
-
-      <div id="modal-qr" class="hidden border-t border-slate-700 pt-4 space-y-3">
-        <p id="modal-qr-text" class="text-sm font-semibold text-amber-400"></p>
-        <img id="modal-qr-img" alt="QR Code" class="mx-auto w-56 h-56 object-contain bg-white rounded-lg p-2">
-        <div id="modal-pix" class="hidden">
-          <p class="text-xs text-slate-400 mb-1">Ou copie a chave:</p>
-          <div class="flex gap-2">
-            <input id="modal-pix-key" readonly class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-xs text-slate-200">
-            <button id="modal-pix-copy" type="button" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs px-3 rounded-lg transition">Copiar</button>
-          </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1" for="cad-nome">Nome da barbearia</label>
+        <input id="cad-nome" required maxlength="60" class="campo" placeholder="Barbearia do João">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1" for="cad-slug">Link de agendamento</label>
+        <input id="cad-slug" required maxlength="40" class="campo" placeholder="barbearia-do-joao">
+        <p id="cad-slug-info" class="text-xs text-slate-500 mt-1 break-all"></p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1" for="cad-resp">Seu nome</label>
+          <input id="cad-resp" required maxlength="60" class="campo">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1" for="cad-fone">Telefone / WhatsApp</label>
+          <input id="cad-fone" required maxlength="16" class="campo" placeholder="(11) 99999-9999">
         </div>
       </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1" for="cad-cidade">Cidade</label>
+        <input id="cad-cidade" required maxlength="60" class="campo" placeholder="São Paulo - SP">
+      </div>
+      <p id="cad-erro" class="hidden text-sm text-rose-400"></p>
+      <button id="cad-btn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-lg transition disabled:opacity-50">Enviar cadastro</button>
+      <button type="button" class="btn-sair w-full text-xs text-slate-400 hover:text-white">Sair</button>
+    </form>
+  </div>
 
-      <a id="modal-whats" target="_blank" rel="noopener" class="hidden block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-lg transition">
-        <i class="fa-brands fa-whatsapp mr-1"></i> Avisar a barbearia no WhatsApp
-      </a>
-      <button id="modal-close" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-3 rounded-lg transition">Fechar</button>
+  <!-- ============ STATUS (EM ANÁLISE / RECUSADA / BLOQUEADA) ============ -->
+  <div id="tela-status" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="card-dark rounded-2xl p-6 w-full max-w-sm text-center space-y-3">
+      <div id="status-icone" class="w-14 h-14 mx-auto rounded-full flex items-center justify-center text-2xl"></div>
+      <h2 id="status-titulo" class="font-bold text-lg"></h2>
+      <p id="status-texto" class="text-sm text-slate-400"></p>
+      <button id="status-atualizar" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 rounded-lg text-sm"><i class="fa-solid fa-rotate mr-1"></i> Verificar de novo</button>
+      <button type="button" class="btn-sair w-full text-xs text-slate-400 hover:text-white">Sair</button>
+    </div>
+  </div>
+
+  <!-- ============ PAINEL ============ -->
+  <div id="tela-painel" class="hidden">
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+      <div class="max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-bold shrink-0">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-bold text-lg text-white truncate" id="painel-nome">Painel do Barbeiro</h1>
+            <p class="text-xs text-slate-400">Controle de Agenda e Fechamento de Caixa</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-copiar-link" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-sm transition">
+            <i class="fa-solid fa-link mr-1"></i> <span>Copiar link</span>
+          </button>
+          <a id="btn-ver-site" target="_blank" rel="noopener" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-sm transition">
+            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Ver Site
+          </a>
+          <button title="Sair" class="btn-sair bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white px-3 py-2 rounded-lg text-sm transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+      <nav class="max-w-5xl mx-auto px-2 sm:px-4 grid grid-cols-4 sm:flex sm:gap-1 mt-3 text-xs sm:text-sm">
+        <button data-aba="agenda" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-regular fa-calendar"></i><span>Agenda</span></button>
+        <button data-aba="barbeiros" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-user"></i><span>Barbeiros</span></button>
+        <button data-aba="servicos" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-scissors"></i><span>Serviços</span></button>
+        <button data-aba="config" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-gear"></i><span class="sm:hidden">Ajustes</span><span class="hidden sm:inline">Configurações</span></button>
+      </nav>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 pt-6">
+      <div id="erro-geral" class="hidden mb-4 rounded-xl p-4 bg-rose-500/10 border border-rose-500/40 text-sm text-rose-300"></div>
+
+      <!-- ===== ABA AGENDA ===== -->
+      <section data-painel="agenda" class="painel space-y-6">
+        <div id="whats-warning" class="hidden rounded-xl p-4 bg-amber-500/10 border border-amber-500/40 text-sm text-amber-300 flex flex-wrap items-center justify-between gap-3">
+          <span><i class="fa-brands fa-whatsapp mr-1"></i> Cadastre seu WhatsApp para os clientes poderem avisar a barbearia depois de agendar.</span>
+          <button data-ir="config" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition">Cadastrar agora</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <input type="date" id="filter-date" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+          <select id="filter-barber" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+            <option value="">Todos os barbeiros</option>
+          </select>
+          <label class="text-xs text-slate-400 flex items-center gap-2 cursor-pointer ml-auto">
+            <input type="checkbox" id="show-cancelled" class="accent-amber-500"> Mostrar cancelados
+          </label>
+        </div>
+
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="card-dark rounded-xl p-5 border-l-4 border-l-emerald-500">
+            <p class="text-xs text-slate-400 uppercase font-semibold">Faturamento Finalizado (Dia)</p>
+            <p class="text-2xl font-bold text-emerald-400 mt-1" id="stat-revenue">R$ 0,00</p>
+            <p class="text-xs text-slate-500 mt-1">Valores já recebidos e concluídos</p>
+          </div>
+          <div class="card-dark rounded-xl p-5 border-l-4 border-l-amber-500">
+            <p class="text-xs text-slate-400 uppercase font-semibold">A Receber (Pendentes)</p>
+            <p class="text-2xl font-bold text-amber-400 mt-1" id="stat-pending-revenue">R$ 0,00</p>
+            <p class="text-xs text-slate-500 mt-1" id="stat-pending-text">0 clientes aguardando</p>
+          </div>
+          <div class="card-dark rounded-xl p-5 border-l-4 border-l-blue-500">
+            <p class="text-xs text-slate-400 uppercase font-semibold">Cortes Finalizados</p>
+            <p class="text-2xl font-bold text-white mt-1" id="stat-completed-count">0</p>
+            <p class="text-xs text-slate-500 mt-1">Ticket médio: <span id="stat-ticket">R$ 0,00</span></p>
+          </div>
+        </section>
+
+        <section class="card-dark rounded-xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Fechamento de Caixa</h2>
+            <span class="text-xs text-slate-400" id="cash-date"></span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-center" id="cash-breakdown"></div>
+        </section>
+
+        <section>
+          <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3">Agenda do Dia</h2>
+          <div id="appointments" class="space-y-3"></div>
+        </section>
+      </section>
+
+      <!-- ===== ABA BARBEIROS ===== -->
+      <section data-painel="barbeiros" class="painel hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-lg">Barbeiros</h2>
+            <p class="text-sm text-slate-400">Quem aparece para o cliente escolher. Desative quem estiver de folga ou saiu.</p>
+          </div>
+        </div>
+        <div id="lista-barbeiros" class="space-y-2"></div>
+        <form id="form-novo-barbeiro" class="card-dark rounded-xl p-3 flex gap-2">
+          <input id="novo-barbeiro-nome" required maxlength="40" placeholder="Nome do novo barbeiro" class="campo">
+          <button class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 rounded-lg text-sm whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>Adicionar</button>
+        </form>
+      </section>
+
+      <!-- ===== ABA SERVIÇOS ===== -->
+      <section data-painel="servicos" class="painel hidden space-y-4">
+        <div>
+          <h2 class="font-bold text-lg">Serviços</h2>
+          <p class="text-sm text-slate-400">Nome, preço e duração de cada serviço. A duração define quanto tempo o horário fica ocupado.</p>
+        </div>
+        <div id="lista-servicos" class="space-y-2"></div>
+        <button id="btn-novo-servico" class="w-full card-dark hover:border-amber-500 rounded-xl p-3 text-sm text-amber-400 transition"><i class="fa-solid fa-plus mr-1"></i>Adicionar serviço</button>
+      </section>
+
+      <!-- ===== ABA CONFIGURAÇÕES ===== -->
+      <section data-painel="config" class="painel hidden">
+        <form id="form-config" class="space-y-6">
+
+          <div class="card-dark rounded-xl p-5 space-y-4">
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Horário de funcionamento</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1" for="cfg-abertura">Abre às</label>
+                <input id="cfg-abertura" type="time" required class="campo">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1" for="cfg-fechamento">Fecha às</label>
+                <input id="cfg-fechamento" type="time" required class="campo">
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs text-slate-400 mb-1" for="cfg-intervalo">Mostrar horários a cada</label>
+                <select id="cfg-intervalo" class="campo">
+                  <option value="10">10 minutos</option><option value="15">15 minutos</option>
+                  <option value="20">20 minutos</option><option value="30">30 minutos</option>
+                  <option value="45">45 minutos</option><option value="60">1 hora</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3">
+              <label class="col-span-2 flex items-center gap-2 text-sm cursor-pointer sm:pb-2">
+                <input id="cfg-tem-almoco" type="checkbox" class="accent-amber-500"> Pausa para almoço
+              </label>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1" for="cfg-almoco-ini">De</label>
+                <input id="cfg-almoco-ini" type="time" class="campo">
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1" for="cfg-almoco-fim">Até</label>
+                <input id="cfg-almoco-fim" type="time" class="campo">
+              </div>
+            </div>
+            <div>
+              <p class="text-xs text-slate-400 mb-2">Dias em que a barbearia NÃO abre</p>
+              <div id="cfg-dias" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div class="card-dark rounded-xl p-5 space-y-4">
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">WhatsApp</h2>
+            <div>
+              <label for="cfg-whats" class="block text-xs text-slate-400 mb-1">WhatsApp da barbearia (com DDD)</label>
+              <div class="flex">
+                <span class="bg-slate-700 border border-slate-700 rounded-l-lg px-3 py-2 text-sm text-slate-300">+55</span>
+                <input id="cfg-whats" type="tel" maxlength="16" placeholder="(11) 99999-9999" class="campo rounded-l-none">
+              </div>
+              <p id="cfg-whats-erro" class="hidden text-xs text-rose-400 mt-1">Digite o DDD e o número (10 ou 11 dígitos).</p>
+              <p class="text-xs text-slate-500 mt-1">Os clientes usam este número para avisar a barbearia depois de agendar.</p>
+            </div>
+            <div>
+              <label for="cfg-msg" class="block text-xs text-slate-400 mb-1">Mensagem de confirmação para o cliente</label>
+              <textarea id="cfg-msg" rows="7" class="campo"></textarea>
+              <p class="text-xs text-slate-500 mt-1">Preenchidos sozinhos: {cliente} {servicos} {barbeiro} {data} {diaSemana} {hora} {total} {barbearia}</p>
+            </div>
+            <button type="button" id="cfg-testar" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-sm px-4 py-2 rounded-lg transition"><i class="fa-brands fa-whatsapp mr-1"></i>Testar no meu WhatsApp</button>
+          </div>
+
+          <div class="card-dark rounded-xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Cores do site</h2>
+              <button type="button" id="cor-restaurar" class="text-xs text-slate-400 hover:text-white"><i class="fa-solid fa-rotate-left mr-1"></i>Restaurar padrão</button>
+            </div>
+            <p class="text-xs text-slate-500 -mt-2">Mudam a página de agendamento dos seus clientes. O painel continua igual.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-4">
+                <div>
+                  <p class="text-xs text-slate-400 mb-2">Cor de destaque <span class="text-slate-500">(botões, preços, títulos)</span></p>
+                  <div id="cor-destaques" class="flex flex-wrap gap-2"></div>
+                  <label class="mt-3 inline-flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                    <input id="cor-personalizada" type="color" class="w-9 h-9 rounded-lg bg-transparent border border-slate-700 cursor-pointer p-0.5">
+                    Escolher outra cor
+                  </label>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400 mb-2">Cor de fundo</p>
+                  <div id="cor-fundos" class="flex flex-wrap gap-2"></div>
+                </div>
+                <p id="cor-aviso" class="hidden text-xs text-amber-300 bg-amber-500/10 border border-amber-500/40 rounded-lg p-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Pouco contraste: os clientes podem ter dificuldade para ler. Escolha uma cor de destaque mais clara.</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400 mb-2">Prévia</p>
+                <div id="cor-previa" class="rounded-xl border border-slate-700 overflow-hidden text-sm" aria-label="Prévia das cores do site">
+                  <div class="bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-full gold-gradient flex items-center justify-center text-xs"><i class="fa-solid fa-scissors"></i></div>
+                    <div><p class="font-bold text-white text-xs" id="previa-nome">Barbearia</p><p class="text-[10px] text-amber-500">Agendamento Online</p></div>
+                  </div>
+                  <div class="p-3 space-y-2">
+                    <p class="text-[10px] uppercase tracking-wider text-amber-500 font-semibold">2. Selecione os serviços</p>
+                    <div class="card-dark selected rounded-lg p-2 flex items-center justify-between">
+                      <span class="text-white text-xs"><i class="fa-solid fa-scissors text-amber-500 mr-1"></i>Corte</span>
+                      <span class="font-bold text-amber-400 text-xs">R$ 40,00</span>
+                    </div>
+                    <div class="card-dark rounded-lg p-2 flex items-center justify-between">
+                      <span class="text-white text-xs"><i class="fa-solid fa-user-tie text-amber-500 mr-1"></i>Barba</span>
+                      <span class="font-bold text-amber-400 text-xs">R$ 30,00</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1">
+                      <span class="rounded border border-slate-700 text-slate-200 text-[11px] text-center py-1">09:00</span>
+                      <span class="selected rounded border text-amber-400 text-[11px] text-center py-1">09:30</span>
+                      <span class="rounded border border-slate-700 text-slate-200 text-[11px] text-center py-1">10:00</span>
+                    </div>
+                    <div class="gold-gradient rounded-lg text-center font-bold text-xs py-2">Confirmar</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-dark rounded-xl p-5 space-y-4">
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">QR Code depois do agendamento</h2>
+            <div class="flex items-center gap-4">
+              <div id="qr-preview" class="w-28 h-28 shrink-0 rounded-lg bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 text-xs text-center overflow-hidden">Sem imagem</div>
+              <div class="space-y-2 flex-1">
+                <label class="block w-full text-center bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm py-2 rounded-lg cursor-pointer transition">
+                  <i class="fa-solid fa-upload mr-1"></i> Enviar imagem
+                  <input id="qr-file" type="file" accept="image/*" class="hidden">
+                </label>
+                <button type="button" id="qr-remove" class="hidden w-full bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-sm py-2 rounded-lg transition">
+                  <i class="fa-solid fa-trash mr-1"></i> Remover
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="cfg-qr-texto" class="block text-xs text-slate-400 mb-1">Texto acima do QR Code</label>
+              <input id="cfg-qr-texto" maxlength="120" class="campo">
+            </div>
+            <div>
+              <label for="cfg-pix" class="block text-xs text-slate-400 mb-1">Chave Pix ou código "copia e cola" (opcional)</label>
+              <input id="cfg-pix" maxlength="500" placeholder="Aparece com um botão Copiar" class="campo">
+            </div>
+          </div>
+
+          <div class="sticky bottom-0 bg-slate-950/90 backdrop-blur py-3 flex items-center gap-3">
+            <button id="cfg-salvar" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-2 rounded-lg transition disabled:opacity-50">Salvar configurações</button>
+            <span id="cfg-ok" class="hidden text-sm text-emerald-400"><i class="fa-solid fa-check mr-1"></i>Salvo!</span>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal de pagamento -->
+  <div id="pay-modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="card-dark rounded-2xl p-6 max-w-sm w-full space-y-4">
+      <h3 class="text-lg font-bold">Finalizar atendimento</h3>
+      <p class="text-sm text-slate-300" id="pay-info"></p>
+      <div class="grid grid-cols-3 gap-2" id="pay-options">
+        <button data-pg="dinheiro" class="pay bg-slate-800 hover:bg-emerald-600 rounded-lg py-3 text-sm transition"><i class="fa-solid fa-money-bill-wave block text-lg mb-1"></i>Dinheiro</button>
+        <button data-pg="pix" class="pay bg-slate-800 hover:bg-emerald-600 rounded-lg py-3 text-sm transition"><i class="fa-brands fa-pix block text-lg mb-1"></i>Pix</button>
+        <button data-pg="cartao" class="pay bg-slate-800 hover:bg-emerald-600 rounded-lg py-3 text-sm transition"><i class="fa-solid fa-credit-card block text-lg mb-1"></i>Cartão</button>
+      </div>
+      <button id="pay-cancel" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-lg text-sm transition">Voltar</button>
     </div>
   </div>
 
   <script>
     const U = window.Util;
-    let B = null; // dados da barbearia aberta
+    const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", cartao: "Cartão" };
+    const ICONES = [
+      ["fa-scissors", "Tesoura"], ["fa-user-tie", "Barba"], ["fa-star", "Estrela"], ["fa-eye", "Sobrancelha"],
+      ["fa-paintbrush", "Pincel"], ["fa-droplet", "Gota"], ["fa-spa", "Spa"], ["fa-hand-sparkles", "Brilho"],
+      ["fa-child", "Infantil"], ["fa-fire", "Fogo"]
+    ];
+    const $ = id => document.getElementById(id);
 
-    const estado = { barbeiro: null, servicos: [], hora: null, salvando: false };
-    let ocupadosCache = { chave: "", lista: null };
-    let pedidoAtual = 0;
+    let BB = null;          // a barbearia do gestor (linha do banco)
+    let barbeiros = [];
+    let servicos = [];
 
-    const elBarbers  = document.getElementById("barbers-list");
-    const elServices = document.getElementById("services-list");
-    const elDate     = document.getElementById("booking-date");
-    const elSlots    = document.getElementById("slots-list");
-    const elSlotsMsg = document.getElementById("slots-msg");
-    const elName     = document.getElementById("client-name");
-    const elPhone    = document.getElementById("client-phone");
-    const elBtn      = document.getElementById("btn-confirm");
+    // ================= TELAS =================
+    const TELAS = ["tela-carregando", "tela-login", "tela-cadastro", "tela-status", "tela-painel"];
+    function mostrarTela(id) { TELAS.forEach(t => $(t).classList.toggle("hidden", t !== id)); }
 
-    function indisponivel(titulo, texto, icone, podeTentar) {
-      document.getElementById("shop-name").textContent = B && B.nome ? B.nome : PLATAFORMA.nome;
-      document.getElementById("unavailable-title").textContent = titulo;
-      document.getElementById("unavailable-text").textContent = texto;
-      document.getElementById("unavailable-icon").className = "fa-solid " + icone;
-      document.getElementById("unavailable-retry").classList.toggle("hidden", !podeTentar);
-      document.getElementById("unavailable").classList.remove("hidden");
+    function erroGeral(msg) {
+      const el = $("erro-geral");
+      if (!msg) { el.classList.add("hidden"); return; }
+      el.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> ${U.esc(msg)}`;
+      el.classList.remove("hidden");
     }
-    document.getElementById("unavailable-retry").onclick = () => location.reload();
 
-    // ---------- Abre a barbearia pelo link (?b=nome-da-barbearia) ----------
     async function iniciar() {
-      const slug = (new URLSearchParams(location.search).get("b") || "").trim().toLowerCase();
-      if (!slug) {
-        document.getElementById("shop-name").textContent = PLATAFORMA.nome;
-        document.getElementById("landing-nome").textContent = PLATAFORMA.nome;
-        document.title = PLATAFORMA.nome + " · Agenda online para barbearias";
-        document.getElementById("landing").classList.remove("hidden");
+      $("login-plataforma").textContent = PLATAFORMA.nome + " · Área do Barbeiro";
+      if (!Api.disponivel) {
+        mostrarTela("tela-login");
+        mostrarErroLogin("Não foi possível carregar o sistema. Confira sua internet e recarregue a página.");
+        return;
+      }
+      mostrarTela("tela-carregando");
+      const u = await Api.usuario();
+      if (!u) {
+        mostrarTela("tela-login");
+        if (location.hash === "#criar") document.querySelector('.modo-login[data-modo="criar"]').click();
         return;
       }
       try {
-        B = await Api.barbeariaPublica(slug);
+        BB = await Api.minhaBarbearia();
       } catch (err) {
-        indisponivel("Não foi possível carregar", err.message, "fa-wifi", true);
-        return;
+        mostrarTela("tela-login"); mostrarErroLogin(err.message); return;
       }
-      if (!B) {
-        indisponivel("Barbearia não encontrada", "Confira se o link está certinho ou peça um novo para a barbearia.", "fa-store-slash");
-        return;
-      }
-      if (B.status !== "ativa") {
-        indisponivel("Agendamento indisponível", "Esta barbearia não está recebendo agendamentos online no momento. Entre em contato direto com ela.", "fa-calendar-xmark");
-        return;
-      }
-
-      document.getElementById("shop-name").textContent = B.nome;
-      document.title = "Agendamento - " + B.nome;
-      // Cores escolhidas pela barbearia (o padrão é o dourado sobre azul-marinho)
-      if ((B.corDestaque && B.corDestaque !== U.TEMA_PADRAO.destaque) || (B.corFundo && B.corFundo !== U.TEMA_PADRAO.fundo)) {
-        U.aplicarTema(document.body, B.corDestaque, B.corFundo);
-      }
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.content = B.corFundo || U.TEMA_PADRAO.fundo;
-      elDate.min = U.hoje();
-      elDate.value = U.hoje();
-      if (B.barbeiros.length === 1) estado.barbeiro = B.barbeiros[0];
-
-      document.getElementById("booking").classList.remove("hidden");
-      document.getElementById("summary-bar").classList.remove("hidden");
-      renderBarbeiros(); renderServicos(); renderHorarios(); atualizarResumo();
+      if (!BB) { prepararCadastro(u); mostrarTela("tela-cadastro"); return; }
+      if (BB.status !== "ativa") { mostrarStatus(BB.status); return; }
+      abrirPainel();
     }
 
-    function duracaoTotal() { return estado.servicos.reduce((s, sv) => s + sv.duracao, 0); }
-    function precoTotal()   { return estado.servicos.reduce((s, sv) => s + Number(sv.preco), 0); }
+    document.querySelectorAll(".btn-sair").forEach(b => b.addEventListener("click", async () => {
+      await Api.sair(); location.reload();
+    }));
 
-    // ---------- Barbeiros ----------
-    function renderBarbeiros() {
-      if (!B.barbeiros.length) {
-        elBarbers.innerHTML = `<p class="text-sm text-slate-400 col-span-full">Nenhum profissional disponível no momento.</p>`;
-        return;
-      }
-      elBarbers.innerHTML = B.barbeiros.map(b => `
-        <button type="button" data-id="${U.esc(b.id)}"
-          class="barber card-dark rounded-xl p-4 text-left hover:border-amber-500 transition ${estado.barbeiro?.id === b.id ? "selected" : ""}">
-          <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center font-bold text-amber-400 mb-2">
-            ${U.esc(b.nome.charAt(0).toUpperCase())}
-          </div>
-          <p class="font-semibold text-white">${U.esc(b.nome)}</p>
-        </button>`).join("");
-    }
-    elBarbers.addEventListener("click", e => {
-      const btn = e.target.closest(".barber");
-      if (!btn) return;
-      estado.barbeiro = B.barbeiros.find(b => b.id === btn.dataset.id);
-      estado.hora = null;
-      renderBarbeiros(); renderHorarios(); atualizarResumo();
+    // ================= LOGIN / CRIAR CONTA =================
+    let modoLogin = "entrar";
+    function mostrarErroLogin(msg) { $("login-erro").textContent = msg; $("login-erro").classList.remove("hidden"); }
+    document.querySelectorAll(".modo-login").forEach(b => b.addEventListener("click", () => {
+      modoLogin = b.dataset.modo;
+      document.querySelectorAll(".modo-login").forEach(x => {
+        const ativo = x.dataset.modo === modoLogin;
+        x.classList.toggle("bg-slate-700", ativo); x.classList.toggle("text-white", ativo); x.classList.toggle("text-slate-400", !ativo);
+      });
+      const criar = modoLogin === "criar";
+      $("login-senha2").classList.toggle("hidden", !criar);
+      $("login-senha2").required = criar;
+      $("login-senha").autocomplete = criar ? "new-password" : "current-password";
+      $("login-btn").textContent = criar ? "Criar conta" : "Entrar";
+      $("login-dica").classList.toggle("hidden", !criar);
+      $("login-erro").classList.add("hidden"); $("login-ok").classList.add("hidden");
+    }));
+
+    $("form-login").addEventListener("submit", async e => {
+      e.preventDefault();
+      $("login-erro").classList.add("hidden"); $("login-ok").classList.add("hidden");
+      const email = $("login-email").value, senha = $("login-senha").value;
+      if (modoLogin === "criar" && senha !== $("login-senha2").value) { mostrarErroLogin("As senhas não são iguais."); return; }
+      const btn = $("login-btn"), texto = btn.textContent;
+      btn.disabled = true; btn.textContent = "Aguarde...";
+      try {
+        if (modoLogin === "entrar") {
+          await Api.entrar(email, senha);
+          await iniciar();
+        } else {
+          const r = await Api.criarConta(email, senha);
+          if (r === "logado") { await iniciar(); }
+          else {
+            $("login-ok").textContent = "Conta criada! Enviamos um link de confirmação para " + email.trim() +
+              ". Abra o e-mail (confira o spam), clique no link e depois entre aqui.";
+            $("login-ok").classList.remove("hidden");
+            document.querySelector('.modo-login[data-modo="entrar"]').click();
+            $("login-ok").classList.remove("hidden");
+          }
+        }
+      } catch (err) { mostrarErroLogin(err.message); }
+      btn.disabled = false; btn.textContent = modoLogin === "criar" ? "Criar conta" : "Entrar";
     });
 
-    // ---------- Serviços ----------
-    function renderServicos() {
-      if (!B.servicos.length) {
-        elServices.innerHTML = `<p class="text-sm text-slate-400 col-span-full">Nenhum serviço disponível no momento.</p>`;
-        return;
+    // ================= CADASTRO DA BARBEARIA =================
+    let slugEditado = false, timerSlug = null, slugOk = false;
+    function prepararCadastro(u) { $("cad-erro").classList.add("hidden"); }
+
+    async function conferirSlug() {
+      const slug = $("cad-slug").value;
+      const info = $("cad-slug-info");
+      slugOk = false;
+      if (slug.length < 3) { info.className = "text-xs text-slate-500 mt-1 break-all"; info.textContent = "Use pelo menos 3 letras ou números."; return; }
+      info.className = "text-xs text-slate-500 mt-1 break-all";
+      info.textContent = "Verificando... " + U.linkBarbearia(slug);
+      try {
+        slugOk = await Api.linkDisponivel(slug);
+      } catch (err) { info.textContent = err.message; return; }
+      if ($("cad-slug").value !== slug) return;
+      info.className = "text-xs mt-1 break-all " + (slugOk ? "text-emerald-400" : "text-rose-400");
+      info.textContent = (slugOk ? "✓ Disponível: " : "✗ Já em uso, escolha outro: ") + U.linkBarbearia(slug);
+    }
+    function agendarConferencia() { clearTimeout(timerSlug); timerSlug = setTimeout(conferirSlug, 400); }
+
+    $("cad-nome").addEventListener("input", () => {
+      if (!slugEditado) { $("cad-slug").value = U.paraSlug($("cad-nome").value); agendarConferencia(); }
+    });
+    $("cad-slug").addEventListener("input", () => {
+      slugEditado = true;
+      const pos = $("cad-slug").value;
+      $("cad-slug").value = pos.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-");
+      agendarConferencia();
+    });
+    $("cad-fone").addEventListener("input", () => { $("cad-fone").value = U.formatarFone($("cad-fone").value); });
+
+    $("form-cadastro").addEventListener("submit", async e => {
+      e.preventDefault();
+      $("cad-erro").classList.add("hidden");
+      $("cad-slug").value = U.paraSlug($("cad-slug").value);
+      if ($("cad-fone").value.replace(/\D/g, "").length < 10) { $("cad-erro").textContent = "Digite o telefone com DDD."; $("cad-erro").classList.remove("hidden"); return; }
+      await conferirSlug();
+      if (!slugOk) { $("cad-erro").textContent = "Escolha outro link de agendamento."; $("cad-erro").classList.remove("hidden"); return; }
+      const btn = $("cad-btn"); btn.disabled = true; btn.textContent = "Enviando...";
+      try {
+        await Api.cadastrarBarbearia({
+          nome: $("cad-nome").value.trim(), slug: $("cad-slug").value, responsavel: $("cad-resp").value.trim(),
+          telefone: $("cad-fone").value.trim(), cidade: $("cad-cidade").value.trim()
+        });
+        await iniciar();
+      } catch (err) { $("cad-erro").textContent = err.message; $("cad-erro").classList.remove("hidden"); }
+      btn.disabled = false; btn.textContent = "Enviar cadastro";
+    });
+
+    // ================= STATUS =================
+    function mostrarStatus(status) {
+      const cfg = {
+        pendente:  ["fa-hourglass-half", "bg-amber-500/20 text-amber-400", "Cadastro em análise",
+                    `Recebemos o cadastro da ${BB.nome}. Assim que for aprovado, este painel é liberado e seu link de agendamento passa a funcionar.`],
+        recusada:  ["fa-circle-xmark", "bg-rose-500/20 text-rose-400", "Cadastro não aprovado",
+                    "O cadastro desta barbearia não foi aprovado. Entre em contato com o suporte da plataforma para saber mais."],
+        bloqueada: ["fa-lock", "bg-rose-500/20 text-rose-400", "Conta bloqueada",
+                    "O acesso desta barbearia está suspenso e o link de agendamento está desativado. Entre em contato com o suporte da plataforma."]
+      }[status];
+      $("status-icone").className = "w-14 h-14 mx-auto rounded-full flex items-center justify-center text-2xl " + cfg[1];
+      $("status-icone").innerHTML = `<i class="fa-solid ${cfg[0]}"></i>`;
+      $("status-titulo").textContent = cfg[2];
+      $("status-texto").textContent = cfg[3];
+      mostrarTela("tela-status");
+    }
+    $("status-atualizar").addEventListener("click", iniciar);
+
+    // ================= PAINEL =================
+    async function abrirPainel() {
+      $("painel-nome").textContent = BB.nome;
+      $("btn-ver-site").href = U.linkBarbearia(BB.slug);
+      $("filter-date").value = U.hoje();
+      mostrarTela("tela-painel");
+      irPara("agenda");
+      await carregarCatalogo();
+      render();
+      iniciarAtualizacao();
+    }
+
+    $("btn-copiar-link").addEventListener("click", async () => {
+      const link = U.linkBarbearia(BB.slug);
+      try { await navigator.clipboard.writeText(link); } catch (e) { prompt("Copie o link:", link); return; }
+      const span = $("btn-copiar-link").querySelector("span");
+      span.textContent = "Copiado!"; setTimeout(() => { span.textContent = "Copiar link"; }, 1500);
+    });
+
+    function irPara(aba) {
+      document.querySelectorAll(".aba").forEach(b => b.classList.toggle("tab-ativa", b.dataset.aba === aba));
+      document.querySelectorAll(".painel").forEach(p => p.classList.toggle("hidden", p.dataset.painel !== aba));
+      if (aba === "config") preencherConfig();
+      if (aba === "barbeiros") renderBarbeiros();
+      if (aba === "servicos") renderServicos();
+      if (aba === "agenda") render();
+    }
+    document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => irPara(b.dataset.aba)));
+    document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", () => irPara(b.dataset.ir)));
+
+    async function carregarCatalogo() {
+      try {
+        [barbeiros, servicos] = await Promise.all([Api.listar("barbeiros", BB.id), Api.listar("servicos", BB.id)]);
+        erroGeral(null);
+      } catch (err) { erroGeral(err.message); }
+      const sel = $("filter-barber"), atual = sel.value;
+      sel.innerHTML = `<option value="">Todos os barbeiros</option>` +
+        barbeiros.map(b => `<option value="${U.esc(b.id)}">${U.esc(b.nome)}</option>`).join("");
+      sel.value = atual;
+    }
+
+    // ================= AGENDA =================
+    const elDate = $("filter-date"), elBarber = $("filter-barber"), elCancel = $("show-cancelled");
+    elDate.addEventListener("change", () => render());
+    elBarber.addEventListener("change", () => desenhar());
+    elCancel.addEventListener("change", () => desenhar());
+
+    let timer = null;
+    function iniciarAtualizacao() {
+      if (timer) return;
+      const modalAberto = () => !$("pay-modal").classList.contains("hidden");
+      timer = setInterval(() => { if (!document.hidden && !modalAberto() && abaAtual() === "agenda") render(); }, 30000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && abaAtual() === "agenda") render(); });
+    }
+    function abaAtual() { const b = document.querySelector(".aba.tab-ativa"); return b ? b.dataset.aba : ""; }
+
+    let listaDoDia = [], pedido = 0;
+    async function render() {
+      if (!BB) return;
+      const meu = ++pedido;
+      try {
+        const lista = await Api.agendaDoDia(BB.id, elDate.value);
+        if (meu !== pedido) return;
+        listaDoDia = lista; erroGeral(null);
+      } catch (err) {
+        if (meu !== pedido) return;
+        erroGeral("Não foi possível carregar a agenda. " + err.message);
       }
-      elServices.innerHTML = B.servicos.map(s => {
-        const sel = estado.servicos.some(x => x.id === s.id);
-        return `
-        <button type="button" data-id="${U.esc(s.id)}"
-          class="service card-dark rounded-xl p-4 flex items-center gap-3 text-left hover:border-amber-500 transition ${sel ? "selected" : ""}">
-          <div class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center text-amber-500">
-            <i class="fa-solid ${U.esc(s.icone || "fa-scissors")}"></i>
-          </div>
-          <div class="flex-1">
-            <p class="font-semibold text-white">${U.esc(s.nome)}</p>
-            <p class="text-xs text-slate-400">${s.duracao} min</p>
-          </div>
-          <div class="text-right">
-            <p class="font-bold text-amber-400">${U.reais(s.preco)}</p>
-            <i class="fa-solid ${sel ? "fa-circle-check text-amber-500" : "fa-circle text-slate-600"}"></i>
-          </div>
-        </button>`;
+      desenhar();
+    }
+
+    function desenhar() {
+      $("whats-warning").classList.toggle("hidden", !!BB.whatsapp);
+      const lista = listaDoDia.filter(a => !elBarber.value || a.barbeiroId === elBarber.value)
+        .sort((a, b) => a.hora.localeCompare(b.hora));
+      const finalizados = lista.filter(a => a.status === "finalizado");
+      const pendentes = lista.filter(a => a.status === "pendente");
+      const soma = arr => arr.reduce((s, a) => s + a.total, 0);
+      const fat = soma(finalizados);
+      $("stat-revenue").textContent = U.reais(fat);
+      $("stat-pending-revenue").textContent = U.reais(soma(pendentes));
+      $("stat-pending-text").textContent = pendentes.length === 1 ? "1 cliente aguardando" : pendentes.length + " clientes aguardando";
+      $("stat-completed-count").textContent = finalizados.length;
+      $("stat-ticket").textContent = U.reais(finalizados.length ? fat / finalizados.length : 0);
+      $("cash-date").textContent = elDate.value ? U.dataBR(elDate.value) : "";
+      $("cash-breakdown").innerHTML = Object.entries(PAGAMENTOS).map(([k, nome]) => {
+        const doTipo = finalizados.filter(a => a.pagamento === k);
+        return `<div class="bg-slate-800/60 rounded-lg p-3">
+          <p class="text-xs text-slate-400">${nome}</p>
+          <p class="font-bold text-white">${U.reais(soma(doTipo))}</p>
+          <p class="text-xs text-slate-500">${doTipo.length} atend.</p></div>`;
       }).join("");
+
+      const visiveis = lista.filter(a => elCancel.checked || a.status !== "cancelado");
+      $("appointments").innerHTML = visiveis.length ? visiveis.map(cardAgendamento).join("") :
+        `<div class="card-dark rounded-xl p-8 text-center text-slate-400">
+          <i class="fa-regular fa-calendar text-2xl mb-2 block"></i>Nenhum agendamento para este dia.</div>`;
     }
-    elServices.addEventListener("click", e => {
-      const btn = e.target.closest(".service");
+
+    function cardAgendamento(a) {
+      const fim = U.paraHora(U.paraMin(a.hora) + a.duracao);
+      const fone = U.foneWhats(a.telefone);
+      const link = fone ? "https://wa.me/" + fone + "?text=" + encodeURIComponent(U.mensagemConfirmacao(BB.mensagem_confirmacao, a, BB.nome)) : "";
+      const whatsInfo = !fone ? "" : a.status === "pendente"
+        ? `<a href="${link}" target="_blank" rel="noopener" data-confirmar="${a.id}"
+             class="inline-flex items-center gap-1 mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg transition
+             ${a.confirmacaoEnviada ? "bg-slate-800 text-emerald-400 hover:bg-slate-700" : "bg-emerald-600 text-white hover:bg-emerald-500"}">
+             <i class="fa-brands fa-whatsapp"></i> ${a.confirmacaoEnviada ? "Confirmação enviada · reenviar" : "Enviar confirmação"}</a>
+           <span class="text-xs text-slate-500 ml-2">${U.esc(a.telefone)}</span>`
+        : `<a href="https://wa.me/${fone}" target="_blank" rel="noopener" class="text-xs text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>${U.esc(a.telefone)}</a>`;
+      const badge = {
+        pendente:   `<span class="text-xs px-2 py-1 rounded-full bg-amber-500/15 text-amber-400">Pendente</span>`,
+        finalizado: `<span class="text-xs px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-400">Finalizado · ${PAGAMENTOS[a.pagamento] || ""}</span>`,
+        cancelado:  `<span class="text-xs px-2 py-1 rounded-full bg-rose-500/15 text-rose-400">Cancelado</span>`
+      }[a.status];
+      const acoes = a.status === "pendente"
+        ? `<button data-acao="finalizar" data-id="${a.id}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm px-3 py-2 rounded-lg transition"><i class="fa-solid fa-check mr-1"></i>Finalizar</button>
+           <button data-acao="cancelar" data-id="${a.id}" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-sm px-3 py-2 rounded-lg transition"><i class="fa-solid fa-xmark mr-1"></i>Cancelar</button>`
+        : `<button data-acao="reabrir" data-id="${a.id}" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm px-3 py-2 rounded-lg transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reabrir</button>`;
+      return `
+      <div class="card-dark rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 ${a.status === "cancelado" ? "opacity-50" : ""}">
+        <div class="text-center sm:w-20 shrink-0">
+          <p class="text-xl font-bold text-white">${U.esc(a.hora)}</p>
+          <p class="text-xs text-slate-500">até ${fim}</p>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2"><p class="font-semibold text-white">${U.esc(a.cliente)}</p>${badge}</div>
+          <p class="text-sm text-slate-300">${U.esc(a.servicos.map(s => s.nome).join(" + "))} · <span class="text-slate-400">${U.esc(a.barbeiroNome)}</span></p>
+          <div>${whatsInfo}</div>
+        </div>
+        <div class="flex items-center gap-2 sm:flex-col sm:items-end">
+          <p class="text-lg font-bold text-amber-400 mr-auto sm:mr-0">${U.reais(a.total)}</p>
+          <div class="flex gap-2">${acoes}</div>
+        </div>
+      </div>`;
+    }
+
+    let pagandoId = null;
+    async function salvarAgendamento(id, m) {
+      try { await Api.atualizarAgendamento(id, m); } catch (err) { alert(err.message); }
+      await render();
+    }
+    $("appointments").addEventListener("click", async e => {
+      const conf = e.target.closest("a[data-confirmar]");
+      if (conf) { salvarAgendamento(conf.dataset.confirmar, { confirmacaoEnviada: true }); return; }
+      const btn = e.target.closest("button[data-acao]");
       if (!btn) return;
-      const id = btn.dataset.id;
-      if (estado.servicos.some(s => s.id === id)) estado.servicos = estado.servicos.filter(s => s.id !== id);
-      else estado.servicos.push(B.servicos.find(s => s.id === id));
-      estado.hora = null;
-      renderServicos(); renderHorarios(); atualizarResumo();
+      const ag = listaDoDia.find(a => a.id === btn.dataset.id);
+      if (!ag) return;
+      if (btn.dataset.acao === "finalizar") {
+        pagandoId = ag.id;
+        $("pay-info").textContent = `${ag.cliente} · ${ag.servicos.map(s => s.nome).join(" + ")} · ${U.reais(ag.total)}. Como foi pago?`;
+        $("pay-modal").classList.remove("hidden");
+      } else if (btn.dataset.acao === "cancelar") {
+        if (confirm(`Cancelar o horário de ${ag.cliente} às ${ag.hora}? O horário volta a ficar livre no site.`)) salvarAgendamento(ag.id, { status: "cancelado" });
+      } else if (btn.dataset.acao === "reabrir") {
+        if (ag.status === "cancelado") {
+          let atual = listaDoDia;
+          try { atual = await Api.agendaDoDia(BB.id, ag.data); } catch (err) {}
+          const ini = U.paraMin(ag.hora), fim = ini + ag.duracao;
+          if (atual.some(o => o.id !== ag.id && o.status !== "cancelado" && o.barbeiroId === ag.barbeiroId
+              && ini < U.paraMin(o.hora) + o.duracao && fim > U.paraMin(o.hora))) {
+            alert("Esse horário já foi ocupado por outro cliente."); return;
+          }
+        }
+        salvarAgendamento(ag.id, { status: "pendente", pagamento: null, finalizadoEm: null });
+      }
     });
+    $("pay-options").addEventListener("click", e => {
+      const btn = e.target.closest(".pay");
+      if (!btn || !pagandoId) return;
+      const id = pagandoId; pagandoId = null;
+      $("pay-modal").classList.add("hidden");
+      salvarAgendamento(id, { status: "finalizado", pagamento: btn.dataset.pg, finalizadoEm: new Date().toISOString() });
+    });
+    $("pay-cancel").addEventListener("click", () => { pagandoId = null; $("pay-modal").classList.add("hidden"); });
 
-    // ---------- Horários ----------
-    async function buscarOcupados(data, barbeiroId, forcar) {
-      const chave = data + "|" + barbeiroId;
-      if (!forcar && ocupadosCache.chave === chave && ocupadosCache.lista) return ocupadosCache.lista;
-      const lista = await Api.ocupados(B.id, data, barbeiroId);
-      ocupadosCache = { chave, lista };
-      return lista;
+    // ================= BARBEIROS =================
+    function renderBarbeiros() {
+      $("lista-barbeiros").innerHTML = barbeiros.length ? barbeiros.map(b => `
+        <div class="card-dark rounded-xl p-3 flex items-center gap-2 ${b.ativo ? "" : "opacity-60"}" data-id="${b.id}">
+          <input value="${U.esc(b.nome)}" maxlength="40" class="campo nome-barbeiro">
+          <label class="flex items-center gap-1 text-xs text-slate-300 whitespace-nowrap cursor-pointer">
+            <input type="checkbox" class="ativo-barbeiro accent-amber-500" ${b.ativo ? "checked" : ""}> Ativo
+          </label>
+          <button class="salvar-barbeiro bg-slate-800 hover:bg-emerald-600 text-slate-200 px-3 py-2 rounded-lg text-sm" title="Salvar"><i class="fa-solid fa-floppy-disk"></i></button>
+          <button class="apagar-barbeiro bg-slate-800 hover:bg-rose-600 text-slate-300 px-3 py-2 rounded-lg text-sm" title="Remover"><i class="fa-solid fa-trash"></i></button>
+        </div>`).join("")
+        : `<p class="text-sm text-slate-400">Nenhum barbeiro cadastrado. Adicione pelo menos um para receber agendamentos.</p>`;
     }
-
-    function montarHorarios(data, duracao, ocupados) {
-      const abre = U.paraMin(B.abertura), fecha = U.paraMin(B.fechamento);
-      const almoco = B.almoco ? [U.paraMin(B.almoco.inicio), U.paraMin(B.almoco.fim)] : null;
-      const blocos = ocupados.map(o => [U.paraMin(o.hora), U.paraMin(o.hora) + o.duracao]);
-      const ehHoje = data === U.hoje();
-      const agora = U.agoraMin();
-      const choca = (i, f, [a, b]) => i < b && f > a;
-      const lista = [];
-      for (let ini = abre; ini + duracao <= fecha; ini += B.intervaloMin) {
-        const fim = ini + duracao;
-        let livre = true;
-        if (ehHoje && ini <= agora) livre = false;
-        if (almoco && choca(ini, fim, almoco)) livre = false;
-        if (blocos.some(o => choca(ini, fim, o))) livre = false;
-        lista.push({ hora: U.paraHora(ini), livre });
-      }
-      return lista;
-    }
-
-    async function renderHorarios(forcar) {
-      const meuPedido = ++pedidoAtual;
-      elSlots.innerHTML = "";
-      const data = elDate.value;
-      if (!estado.barbeiro || estado.servicos.length === 0) {
-        elSlotsMsg.textContent = "Escolha o profissional e pelo menos um serviço para ver os horários.";
-        return;
-      }
-      if (!data || data < U.hoje()) { elSlotsMsg.textContent = "Escolha uma data a partir de hoje."; return; }
-      if ((B.diasFechados || []).includes(U.diaSemana(data))) { elSlotsMsg.textContent = "Não abrimos neste dia. Escolha outra data."; return; }
-
-      elSlotsMsg.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Carregando horários...`;
-      let ocupados;
+    $("lista-barbeiros").addEventListener("click", async e => {
+      const linha = e.target.closest("[data-id]");
+      if (!linha) return;
+      const id = linha.dataset.id;
       try {
-        ocupados = await buscarOcupados(data, estado.barbeiro.id, forcar);
-      } catch (err) {
-        if (meuPedido !== pedidoAtual) return;
-        elSlotsMsg.innerHTML = `Não foi possível carregar os horários. <button type="button" id="retry" class="text-amber-400 underline">Tentar de novo</button>`;
-        document.getElementById("retry").onclick = () => renderHorarios(true);
-        return;
+        if (e.target.closest(".salvar-barbeiro")) {
+          const nome = linha.querySelector(".nome-barbeiro").value.trim();
+          if (!nome) return alert("Digite o nome.");
+          await Api.atualizar("barbeiros", id, { nome, ativo: linha.querySelector(".ativo-barbeiro").checked });
+        } else if (e.target.closest(".apagar-barbeiro")) {
+          if (!confirm("Remover este barbeiro? Os atendimentos antigos continuam no histórico.\nDica: se for só uma folga, desmarque \"Ativo\" em vez de remover.")) return;
+          await Api.apagar("barbeiros", id);
+        } else return;
+        await carregarCatalogo(); renderBarbeiros();
+      } catch (err) { alert(err.message); }
+    });
+    $("lista-barbeiros").addEventListener("change", async e => {
+      if (!e.target.classList.contains("ativo-barbeiro")) return;
+      const linha = e.target.closest("[data-id]");
+      try { await Api.atualizar("barbeiros", linha.dataset.id, { ativo: e.target.checked }); await carregarCatalogo(); renderBarbeiros(); }
+      catch (err) { alert(err.message); }
+    });
+    $("form-novo-barbeiro").addEventListener("submit", async e => {
+      e.preventDefault();
+      const nome = $("novo-barbeiro-nome").value.trim();
+      if (!nome) return;
+      try {
+        await Api.inserir("barbeiros", { barbearia_id: BB.id, nome, ordem: barbeiros.length });
+        $("novo-barbeiro-nome").value = "";
+        await carregarCatalogo(); renderBarbeiros();
+      } catch (err) { alert(err.message); }
+    });
+
+    // ================= SERVIÇOS =================
+    function linhaServico(s, novo) {
+      return `
+        <div class="card-dark rounded-xl p-3 grid grid-cols-12 gap-2 items-end ${s.ativo === false ? "opacity-60" : ""}" data-id="${novo ? "" : s.id}">
+          <div class="col-span-12 sm:col-span-4">
+            <label class="block text-[11px] text-slate-500 mb-1">Serviço</label>
+            <input value="${U.esc(s.nome || "")}" maxlength="50" class="campo s-nome" placeholder="Ex.: Corte degradê">
+          </div>
+          <div class="col-span-4 sm:col-span-2">
+            <label class="block text-[11px] text-slate-500 mb-1">Preço (R$)</label>
+            <input value="${s.preco ?? ""}" type="number" min="0" step="0.01" class="campo s-preco">
+          </div>
+          <div class="col-span-4 sm:col-span-2">
+            <label class="block text-[11px] text-slate-500 mb-1">Duração (min)</label>
+            <input value="${s.duracao ?? 30}" type="number" min="5" max="240" step="5" class="campo s-duracao">
+          </div>
+          <div class="col-span-4 sm:col-span-2">
+            <label class="block text-[11px] text-slate-500 mb-1">Ícone</label>
+            <select class="campo s-icone">${ICONES.map(([v, n]) => `<option value="${v}" ${s.icone === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+          </div>
+          <div class="col-span-12 sm:col-span-2 flex items-center gap-2 justify-end">
+            ${novo ? "" : `<label class="flex items-center gap-1 text-xs text-slate-300 cursor-pointer"><input type="checkbox" class="s-ativo accent-amber-500" ${s.ativo ? "checked" : ""}> Ativo</label>`}
+            <button class="s-salvar bg-slate-800 hover:bg-emerald-600 text-slate-200 px-3 py-2 rounded-lg text-sm" title="Salvar"><i class="fa-solid fa-floppy-disk"></i></button>
+            <button class="s-apagar bg-slate-800 hover:bg-rose-600 text-slate-300 px-3 py-2 rounded-lg text-sm" title="Remover"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>`;
+    }
+    function renderServicos() {
+      $("lista-servicos").innerHTML = servicos.length ? servicos.map(s => linhaServico(s)).join("")
+        : `<p class="text-sm text-slate-400">Nenhum serviço cadastrado. Adicione pelo menos um para receber agendamentos.</p>`;
+    }
+    $("btn-novo-servico").addEventListener("click", () => {
+      const lista = $("lista-servicos");
+      if (!servicos.length) lista.innerHTML = "";
+      lista.insertAdjacentHTML("beforeend", linhaServico({ icone: "fa-scissors" }, true));
+      lista.lastElementChild.querySelector(".s-nome").focus();
+    });
+    $("lista-servicos").addEventListener("click", async e => {
+      const linha = e.target.closest("[data-id]");
+      if (!linha) return;
+      const id = linha.dataset.id;
+      try {
+        if (e.target.closest(".s-salvar")) {
+          const campos = {
+            nome: linha.querySelector(".s-nome").value.trim(),
+            preco: Number(linha.querySelector(".s-preco").value),
+            duracao: parseInt(linha.querySelector(".s-duracao").value, 10),
+            icone: linha.querySelector(".s-icone").value
+          };
+          if (!campos.nome) return alert("Digite o nome do serviço.");
+          if (!(campos.preco >= 0) || linha.querySelector(".s-preco").value === "") return alert("Digite o preço.");
+          if (!(campos.duracao >= 5 && campos.duracao <= 240)) return alert("A duração deve ser entre 5 e 240 minutos.");
+          const ativo = linha.querySelector(".s-ativo");
+          if (ativo) campos.ativo = ativo.checked;
+          if (id) await Api.atualizar("servicos", id, campos);
+          else await Api.inserir("servicos", { ...campos, barbearia_id: BB.id, ordem: servicos.length });
+        } else if (e.target.closest(".s-apagar")) {
+          if (!id) { linha.remove(); return; }
+          if (!confirm("Remover este serviço? Os atendimentos antigos continuam no histórico.")) return;
+          await Api.apagar("servicos", id);
+        } else return;
+        await carregarCatalogo(); renderServicos();
+      } catch (err) { alert(err.message); }
+    });
+
+    // ================= CONFIGURAÇÕES =================
+    let qrPendente = null;
+    function mostrarQr(src) {
+      const prev = $("qr-preview");
+      if (src) {
+        prev.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = src; img.alt = "QR Code"; img.className = "w-full h-full object-contain bg-white";
+        prev.appendChild(img);
+        $("qr-remove").classList.remove("hidden");
+      } else {
+        prev.textContent = "Sem imagem"; $("qr-remove").classList.add("hidden");
       }
-      if (meuPedido !== pedidoAtual) return;
-
-      const lista = montarHorarios(data, duracaoTotal(), ocupados);
-      elSlotsMsg.textContent = lista.some(h => h.livre) ? "" : "Sem horários livres nesta data. Tente outro dia ou outro profissional.";
-      elSlots.innerHTML = lista.map(h => `
-        <button type="button" data-hora="${h.hora}" ${h.livre ? "" : "disabled"}
-          class="slot rounded-lg py-2 text-sm font-medium border transition
-          ${!h.livre ? "border-slate-800 text-slate-600 line-through cursor-not-allowed"
-            : estado.hora === h.hora ? "selected border-amber-500 text-amber-400"
-            : "border-slate-700 text-slate-200 hover:border-amber-500"}">
-          ${h.hora}
-        </button>`).join("");
     }
-    elSlots.addEventListener("click", e => {
-      const btn = e.target.closest(".slot");
-      if (!btn || btn.disabled) return;
-      estado.hora = btn.dataset.hora;
-      renderHorarios(); atualizarResumo();
-    });
-    elDate.addEventListener("change", () => { estado.hora = null; renderHorarios(); atualizarResumo(); });
-
-    // ---------- Resumo e confirmação ----------
-    function telefoneValido(t) { return t.replace(/\D/g, "").length >= 10; }
-
-    function atualizarResumo() {
-      const partes = [];
-      if (estado.barbeiro) partes.push(estado.barbeiro.nome);
-      if (estado.servicos.length) partes.push(estado.servicos.map(s => s.nome).join(" + ") + ` (${duracaoTotal()} min)`);
-      if (estado.hora) partes.push(U.dataBR(elDate.value) + " às " + estado.hora);
-      document.getElementById("summary-text").textContent = partes.length ? partes.join(" · ") : "Escolha profissional, serviço e horário";
-      document.getElementById("summary-total").textContent = U.reais(precoTotal());
-      elBtn.disabled = estado.salvando || !(estado.barbeiro && estado.servicos.length && estado.hora
-        && elName.value.trim().length >= 2 && telefoneValido(elPhone.value));
+    // ----- Cores do site -----
+    let corDestaque = U.TEMA_PADRAO.destaque, corFundo = U.TEMA_PADRAO.fundo;
+    function amostra(cor, nome, grupo, marcada) {
+      return `<button type="button" data-cor="${cor}" data-grupo="${grupo}" title="${nome}" aria-label="${nome}" aria-pressed="${marcada}"
+        class="amostra w-9 h-9 rounded-full border-2 flex items-center justify-center ${marcada ? "border-white" : "border-slate-700"}"
+        style="background:${cor}">${marcada ? `<i class="fa-solid fa-check text-xs" style="color:${U.tintaSobre(cor)}"></i>` : ""}</button>`;
     }
-    elName.addEventListener("input", atualizarResumo);
-    elPhone.addEventListener("input", () => {
-      const d = elPhone.value.replace(/\D/g, "");
-      if (d.length <= 11) elPhone.value = U.formatarFone(d);
-      atualizarResumo();
+    function desenharCores() {
+      $("cor-destaques").innerHTML = U.DESTAQUES.map(([c, n]) => amostra(c, n, "destaque", c.toUpperCase() === corDestaque.toUpperCase())).join("");
+      $("cor-fundos").innerHTML = U.FUNDOS.map(([c, n]) => amostra(c, n, "fundo", c.toUpperCase() === corFundo.toUpperCase())).join("");
+      $("cor-personalizada").value = corDestaque.toLowerCase();
+      $("previa-nome").textContent = BB.nome;
+      U.aplicarTema($("cor-previa"), corDestaque, corFundo);
+      $("cor-previa").style.backgroundColor = corFundo;
+      $("cor-aviso").classList.toggle("hidden", U.contraste(corDestaque, corFundo) >= 3);
+    }
+    document.addEventListener("click", e => {
+      const b = e.target.closest(".amostra");
+      if (!b) return;
+      if (b.dataset.grupo === "destaque") corDestaque = b.dataset.cor; else corFundo = b.dataset.cor;
+      desenharCores();
+    });
+    $("cor-personalizada").addEventListener("input", e => { corDestaque = e.target.value.toUpperCase(); desenharCores(); });
+    $("cor-restaurar").addEventListener("click", () => { corDestaque = U.TEMA_PADRAO.destaque; corFundo = U.TEMA_PADRAO.fundo; desenharCores(); });
+
+    function preencherConfig() {
+      corDestaque = U.corValida(BB.cor_destaque) ? BB.cor_destaque : U.TEMA_PADRAO.destaque;
+      corFundo = U.corValida(BB.cor_fundo) ? BB.cor_fundo : U.TEMA_PADRAO.fundo;
+      desenharCores();
+      $("cfg-abertura").value = String(BB.abertura).slice(0, 5);
+      $("cfg-fechamento").value = String(BB.fechamento).slice(0, 5);
+      $("cfg-intervalo").value = String(BB.intervalo_min);
+      const temAlmoco = !!BB.almoco_inicio;
+      $("cfg-tem-almoco").checked = temAlmoco;
+      $("cfg-almoco-ini").value = temAlmoco ? String(BB.almoco_inicio).slice(0, 5) : "12:00";
+      $("cfg-almoco-fim").value = temAlmoco ? String(BB.almoco_fim).slice(0, 5) : "13:00";
+      atualizarAlmoco();
+      const fechados = BB.dias_fechados || [];
+      $("cfg-dias").innerHTML = U.DIAS.map((d, i) => `
+        <label class="flex items-center gap-1 text-sm bg-slate-800 px-3 py-1.5 rounded-lg cursor-pointer">
+          <input type="checkbox" value="${i}" class="accent-amber-500" ${fechados.includes(i) ? "checked" : ""}> ${d.split("-")[0]}
+        </label>`).join("");
+      const w = String(BB.whatsapp || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+      $("cfg-whats").value = U.formatarFone(w);
+      $("cfg-msg").value = BB.mensagem_confirmacao || PLATAFORMA.mensagemPadrao;
+      $("cfg-qr-texto").value = BB.qr_texto || "";
+      $("cfg-pix").value = BB.pix_chave || "";
+      qrPendente = null; mostrarQr(BB.qr_imagem);
+      $("cfg-ok").classList.add("hidden"); $("cfg-whats-erro").classList.add("hidden");
+    }
+    function atualizarAlmoco() {
+      const on = $("cfg-tem-almoco").checked;
+      $("cfg-almoco-ini").disabled = !on; $("cfg-almoco-fim").disabled = !on;
+      $("cfg-almoco-ini").parentElement.classList.toggle("opacity-40", !on);
+      $("cfg-almoco-fim").parentElement.classList.toggle("opacity-40", !on);
+    }
+    $("cfg-tem-almoco").addEventListener("change", atualizarAlmoco);
+    $("cfg-whats").addEventListener("input", () => {
+      const d = $("cfg-whats").value.replace(/\D/g, "");
+      if (d.length <= 11) $("cfg-whats").value = U.formatarFone(d);
+      $("cfg-whats-erro").classList.add("hidden");
+    });
+    function lerWhats() {
+      let d = $("cfg-whats").value.replace(/\D/g, "");
+      if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
+      return d.length === 10 || d.length === 11 ? d : (d.length === 0 ? "" : null);
+    }
+
+    function reduzirImagem(arquivo) {
+      return new Promise((ok, falha) => {
+        const leitor = new FileReader();
+        leitor.onerror = falha;
+        leitor.onload = () => {
+          const img = new Image();
+          img.onerror = falha;
+          img.onload = () => {
+            const escala = Math.min(1, 600 / Math.max(img.width, img.height));
+            const cv = document.createElement("canvas");
+            cv.width = Math.round(img.width * escala); cv.height = Math.round(img.height * escala);
+            const g = cv.getContext("2d");
+            g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+            g.drawImage(img, 0, 0, cv.width, cv.height);
+            ok(cv.toDataURL("image/png"));
+          };
+          img.src = leitor.result;
+        };
+        leitor.readAsDataURL(arquivo);
+      });
+    }
+    $("qr-file").addEventListener("change", async e => {
+      const arq = e.target.files[0]; e.target.value = "";
+      if (!arq) return;
+      if (!arq.type.startsWith("image/")) return alert("Escolha um arquivo de imagem (PNG ou JPG).");
+      try { qrPendente = await reduzirImagem(arq); mostrarQr(qrPendente); }
+      catch (err) { alert("Não consegui abrir essa imagem. Tente outra."); }
+    });
+    $("qr-remove").addEventListener("click", () => { qrPendente = ""; mostrarQr(""); });
+
+    $("cfg-testar").addEventListener("click", () => {
+      const fone = lerWhats();
+      if (!fone) { $("cfg-whats-erro").classList.remove("hidden"); return; }
+      const s = servicos[0] || { nome: "Corte", preco: 40, duracao: 30 };
+      const exemplo = U.mensagemConfirmacao($("cfg-msg").value.trim(), {
+        cliente: "Cliente Teste", servicos: [s], barbeiroNome: (barbeiros[0] || { nome: "Barbeiro" }).nome,
+        data: U.hoje(), hora: "10:00", total: s.preco
+      }, BB.nome);
+      window.open("https://wa.me/55" + fone + "?text=" + encodeURIComponent(exemplo), "_blank", "noopener");
     });
 
-    elBtn.addEventListener("click", async () => {
-      if (estado.salvando) return;
-      estado.salvando = true;
-      const textoBotao = elBtn.innerHTML;
-      elBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Salvando...`;
-      atualizarResumo();
-
-      const pedido = {
-        barbeariaId: B.id, barbeiroId: estado.barbeiro.id, servicosIds: estado.servicos.map(s => s.id),
-        data: elDate.value, hora: estado.hora, cliente: elName.value.trim(), telefone: elPhone.value.trim()
+    $("form-config").addEventListener("submit", async e => {
+      e.preventDefault();
+      const fone = lerWhats();
+      if (fone === null) { $("cfg-whats-erro").classList.remove("hidden"); $("cfg-whats").focus(); return; }
+      const abre = $("cfg-abertura").value, fecha = $("cfg-fechamento").value;
+      if (!abre || !fecha || fecha <= abre) return alert("O horário de fechamento precisa ser depois da abertura.");
+      const temAlmoco = $("cfg-tem-almoco").checked;
+      const ai = $("cfg-almoco-ini").value, af = $("cfg-almoco-fim").value;
+      if (temAlmoco && (!ai || !af || af <= ai)) return alert("O fim do almoço precisa ser depois do início.");
+      const campos = {
+        abertura: abre, fechamento: fecha, intervalo_min: parseInt($("cfg-intervalo").value, 10),
+        almoco_inicio: temAlmoco ? ai : null, almoco_fim: temAlmoco ? af : null,
+        dias_fechados: [...$("cfg-dias").querySelectorAll("input:checked")].map(i => parseInt(i.value, 10)),
+        whatsapp: fone ? "55" + fone : "",
+        mensagem_confirmacao: $("cfg-msg").value.trim() || null,
+        cor_destaque: corDestaque.toUpperCase(),
+        cor_fundo: corFundo.toUpperCase(),
+        qr_texto: $("cfg-qr-texto").value.trim(),
+        pix_chave: $("cfg-pix").value.trim()
       };
-      let res;
-      try { res = await Api.criarAgendamento(pedido); }
-      catch (err) { res = { ok: false, texto: "Não foi possível concluir. Tente de novo em instantes." }; }
-
-      estado.salvando = false;
-      elBtn.innerHTML = textoBotao;
-      if (!res.ok) {
-        alert(res.texto);
-        if (res.ocupado) { estado.hora = null; renderHorarios(true); }
-        atualizarResumo();
-        return;
-      }
-      ocupadosCache = { chave: "", lista: null };
-      mostrarConfirmacao({ ...pedido, barbeiroNome: res.barbeiroNome, servicos: res.servicos, total: res.total });
-    });
-
-    function mostrarConfirmacao(ag) {
-      document.getElementById("modal-details").innerHTML = `
-        <p><strong>${U.esc(ag.cliente)}</strong></p>
-        <p>${U.esc(ag.servicos.map(s => s.nome).join(" + "))} com ${U.esc(ag.barbeiroNome)}</p>
-        <p>${U.dataBR(ag.data)} às ${ag.hora}</p>
-        <p class="text-amber-400 font-bold text-lg pt-1">${U.reais(ag.total)}</p>
-        <p class="text-xs text-slate-400 pt-2">Você vai receber a confirmação no WhatsApp ${U.esc(ag.telefone)}.</p>`;
-      const whats = document.getElementById("modal-whats");
-      if (B.whatsapp) {
-        const msg = `Olá! Agendei pelo site: ${ag.servicos.map(s => s.nome).join(" + ")} com ${ag.barbeiroNome}, `
-          + `dia ${U.dataBR(ag.data)} às ${ag.hora}. Nome: ${ag.cliente}.`;
-        whats.href = "https://wa.me/" + U.foneWhats(B.whatsapp) + "?text=" + encodeURIComponent(msg);
-        whats.classList.remove("hidden");
-      } else {
-        whats.classList.add("hidden");
-      }
-      const qr = document.getElementById("modal-qr");
-      if (B.qrImagem) {
-        document.getElementById("modal-qr-img").src = B.qrImagem;
-        document.getElementById("modal-qr-text").textContent = B.qrTexto || "";
-        const pix = document.getElementById("modal-pix");
-        if (B.pixChave) { document.getElementById("modal-pix-key").value = B.pixChave; pix.classList.remove("hidden"); }
-        else pix.classList.add("hidden");
-        qr.classList.remove("hidden");
-      } else {
-        qr.classList.add("hidden");
-      }
-      document.getElementById("modal").classList.remove("hidden");
-    }
-
-    document.getElementById("modal-pix-copy").addEventListener("click", async e => {
-      const campo = document.getElementById("modal-pix-key");
-      try { await navigator.clipboard.writeText(campo.value); }
-      catch (err) { campo.select(); document.execCommand("copy"); }
-      e.target.textContent = "Copiado!";
-      setTimeout(() => { e.target.textContent = "Copiar"; }, 1500);
-    });
-
-    document.getElementById("modal-close").addEventListener("click", () => {
-      document.getElementById("modal").classList.add("hidden");
-      estado.servicos = []; estado.hora = null;
-      renderServicos(); renderHorarios(true); atualizarResumo();
+      if (qrPendente !== null) campos.qr_imagem = qrPendente;
+      const btn = $("cfg-salvar"); btn.disabled = true; btn.textContent = "Salvando...";
+      try {
+        await Api.salvarBarbearia(BB.id, campos);
+        Object.assign(BB, campos);
+        qrPendente = null;
+        $("cfg-ok").classList.remove("hidden");
+        setTimeout(() => $("cfg-ok").classList.add("hidden"), 2500);
+      } catch (err) { alert(err.message); }
+      btn.disabled = false; btn.textContent = "Salvar configurações";
     });
 
     iniciar();

@@ -1,7 +1,7 @@
 /* =====================================================================
    CONFIGURAÇÃO DA PLATAFORMA
-   Só isto precisa ser editado. Barbeiros, serviços, preços e horários
-   agora cada barbearia cadastra no próprio painel.
+   Só isto precisa ser editado. Profissionais, serviços, preços e horários
+   cada negócio (barbearia, manicure, sobrancelha, salão...) cadastra no próprio painel.
    ===================================================================== */
 window.PLATAFORMA = {
   nome: "BarberAgenda",   // nome da sua plataforma (aparece no login e no painel master)
@@ -11,23 +11,31 @@ window.PLATAFORMA = {
   supabaseUrl: "https://iqzodjrlrngdsqqnlreq.supabase.co",
   supabaseChave: "sb_publishable_Urm1nk94RNr-ke9svtCAbw_gANvoMm_",
 
-  // Texto padrão da confirmação que o gestor manda ao cliente pelo WhatsApp
+  // Texto padrão da confirmação que o gestor manda ao cliente pelo WhatsApp.
+  // {emoji} e {emojiServico} mudam conforme o ramo (✂️💈 na barbearia, ✨💅 na manicure...).
+  // {extras} traz o endereço do atendimento a domicílio e o sinal, quando houver.
   mensagemPadrao:
-    "Olá, {cliente}! ✂️ Seu horário na {barbearia} está confirmado:\n\n" +
+    "Olá, {cliente}! {emoji} Seu horário em {barbearia} está confirmado:\n\n" +
     "📅 {diaSemana}, {data} às {hora}\n" +
-    "💈 {servicos} com {barbeiro}\n" +
-    "💰 Total: {total}\n\n" +
+    "{emojiServico} {servicos} com {barbeiro}\n" +
+    "💰 Total: {total}\n" +
+    "{extras}\n" +
     "Para cancelar ou remarcar: {link}\n" +
     "Até lá!",
+
+  // Lembrete de retorno (manutenção) que o gestor manda pelo WhatsApp
+  mensagemRetorno:
+    "Oi, {cliente}! {emoji} Já faz {dias} dias do seu {servico} em {barbearia}. " +
+    "Que tal agendar a manutenção? É só escolher o horário aqui: {link}",
 
   // Plano mostrado na página de apresentação. Troque quando definir o preço.
   plano: {
     titulo: "Grátis durante o beta",
     detalhe: "Use todos os recursos sem pagar nada enquanto a plataforma está em fase de testes.",
-    itens: ["Link de agendamento próprio", "Agenda, caixa e relatório do mês", "Confirmação pelo WhatsApp", "Cores, logo e fotos da sua barbearia"]
+    itens: ["Link de agendamento próprio", "Agenda, caixa e relatório do mês", "Confirmação e lembretes pelo WhatsApp", "Cores, logo e fotos do seu negócio"]
   },
 
-  // Depoimentos de barbeiros (a seção só aparece quando houver pelo menos um).
+  // Depoimentos de clientes da plataforma (a seção só aparece quando houver pelo menos um).
   // Exemplo: { nome: "João Silva", barbearia: "Barbearia do João", cidade: "São Paulo - SP", texto: "..." }
   depoimentos: []
 };
@@ -80,21 +88,74 @@ window.PLATAFORMA = {
       const base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
       return base + "index.html?b=" + encodeURIComponent(slug);
     },
-    mensagemConfirmacao(modelo, ag, nomeBarbearia) {
+    // tipo: ramo do negócio (muda os emojis); pix: chave Pix para o sinal
+    mensagemConfirmacao(modelo, ag, nomeBarbearia, tipo, pix) {
+      const V = Util.vocab(tipo);
+      const extras = [];
+      if (ag.local === "domicilio" && ag.enderecoCliente) extras.push(`📍 Atendimento em: ${ag.enderecoCliente}`);
+      if (Number(ag.sinal) > 0 && !ag.sinalPago) extras.push(`💳 Sinal para garantir o horário: ${Util.reais(ag.sinal)}` + (pix ? ` (Pix: ${pix})` : ""));
       const vals = {
         cliente: String(ag.cliente).split(" ")[0],
         servicos: ag.servicos.map(s => s.nome).join(" + "),
-        barbeiro: ag.barbeiroNome,
+        barbeiro: ag.barbeiroNome, profissional: ag.barbeiroNome,
         data: Util.dataBR(ag.data),
         diaSemana: DIAS[Util.diaSemana(ag.data)],
         hora: ag.hora,
         total: Util.reais(ag.total),
-        barbearia: nomeBarbearia,
-        link: ag.codigo ? Util.linkCliente(ag.codigo) : ""
+        barbearia: nomeBarbearia, local: nomeBarbearia,
+        link: ag.codigo ? Util.linkCliente(ag.codigo) : "",
+        emoji: V.emoji, emojiServico: V.emojiServico,
+        sinal: Number(ag.sinal) > 0 ? Util.reais(ag.sinal) : "",
+        extras: extras.length ? extras.join("\n") + "\n" : ""
       };
       return (modelo || P.mensagemPadrao).replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
     }
   };
+  // ---------- Ramos de negócio e as palavras de cada um ----------
+  // [valor, nome mostrado, palavra do lugar, gênero do lugar ("a" ou "o"), visual feminino?]
+  Util.TIPOS = [
+    ["barbearia", "Barbearia", "barbearia", "a", false],
+    ["manicure", "Manicure e pedicure", "estúdio", "o", true],
+    ["sobrancelha", "Design de sobrancelhas", "estúdio", "o", true],
+    ["cilios", "Extensão de cílios", "estúdio", "o", true],
+    ["salao", "Salão de beleza", "salão", "o", true],
+    ["estetica", "Estética", "clínica", "a", true],
+    ["outro", "Outro serviço com hora marcada", "espaço", "o", false]
+  ];
+  const EMOJIS = {
+    barbearia: ["✂️", "💈"], manicure: ["✨", "💅"], sobrancelha: ["✨", "👁️"], cilios: ["✨", "👁️"],
+    salao: ["✨", "💇‍♀️"], estetica: ["✨", "🌸"], outro: ["✅", "🗓️"]
+  };
+  // Palavras usadas nas telas: V.prof ("barbeiro"/"profissional"), V.local ("barbearia"/"estúdio"),
+  // V.oLocal ("a barbearia"/"o estúdio"), V.doLocal, V.aoLocal, V.noLocal, V.seuLocal e as versões com maiúscula.
+  Util.vocab = tipo => {
+    const t = Util.TIPOS.find(x => x[0] === tipo) || Util.TIPOS[0];
+    const barb = t[0] === "barbearia", a = t[3] === "a", L = t[2];
+    const up = x => x.charAt(0).toUpperCase() + x.slice(1);
+    const V = {
+      tipo: t[0], nomeTipo: t[1], feminino: t[4], abaProfs: barb ? "Barbeiros" : "Equipe",
+      prof: barb ? "barbeiro" : "profissional", profs: barb ? "barbeiros" : "profissionais",
+      local: L, oLocal: (a ? "a " : "o ") + L, doLocal: (a ? "da " : "do ") + L, aoLocal: (a ? "à " : "ao ") + L,
+      noLocal: (a ? "na " : "no ") + L, seuLocal: (a ? "sua " : "seu ") + L, umLocal: (a ? "uma " : "um ") + L,
+      esteLocal: (a ? "esta " : "este ") + L,
+      icone: { barbearia: "fa-scissors", manicure: "fa-hand-sparkles", sobrancelha: "fa-eye", cilios: "fa-eye",
+               salao: "fa-scissors", estetica: "fa-spa", outro: "fa-calendar-check" }[t[0]],
+      emoji: (EMOJIS[t[0]] || EMOJIS.outro)[0], emojiServico: (EMOJIS[t[0]] || EMOJIS.outro)[1]
+    };
+    ["prof", "profs", "local", "oLocal", "doLocal", "aoLocal", "noLocal", "seuLocal", "umLocal", "esteLocal"].forEach(k => { V[up(k)] = up(V[k]); });
+    return V;
+  };
+  Util.ehFeminino = tipo => Util.vocab(tipo).feminino;
+  // Troca as palavras nas telas: data-v="Profs" (texto inteiro) ou data-vt="Nome {doLocal}" (modelo),
+  // data-vp="..." (placeholder) e data-va="..." (title/alt)
+  Util.aplicarVocab = (raiz, V) => {
+    const f = t => t.replace(/\{(\w+)\}/g, (m, k) => (k in V ? V[k] : m));
+    raiz.querySelectorAll("[data-v]").forEach(el => { el.textContent = V[el.dataset.v] ?? el.textContent; });
+    raiz.querySelectorAll("[data-vt]").forEach(el => { el.textContent = f(el.dataset.vt); });
+    raiz.querySelectorAll("[data-vp]").forEach(el => { el.placeholder = f(el.dataset.vp); });
+    raiz.querySelectorAll("[data-va]").forEach(el => { const t = f(el.dataset.va); el.title = t; if (el.tagName === "IMG") el.alt = t; });
+  };
+
   // ---------- Fuso horário da barbearia ----------
   Util.FUSOS = [
     ["America/Sao_Paulo", "Horário de Brasília (maioria dos estados)"],
@@ -157,7 +218,7 @@ window.PLATAFORMA = {
     const q = new URLSearchParams({
       action: "TEMPLATE", text: `${ag.servicos.map(s => s.nome).join(" + ")} · ${b.nome}`,
       dates: `${fmtCal(ini)}/${fmtCal(fim)}`, details: `Com ${ag.barbeiroNome}.` + (ag.codigo ? ` Cancelar ou remarcar: ${Util.linkCliente(ag.codigo)}` : ""),
-      location: [b.endereco, b.cidade].filter(Boolean).join(", ")
+      location: ag.local === "domicilio" && ag.endereco ? ag.endereco : [b.endereco, b.cidade].filter(Boolean).join(", ")
     });
     return "https://calendar.google.com/calendar/render?" + q.toString();
   };
@@ -169,7 +230,7 @@ window.PLATAFORMA = {
       "DTSTART:" + fmtCal(ini), "DTEND:" + fmtCal(fim),
       "SUMMARY:" + limpar(`${ag.servicos.map(s => s.nome).join(" + ")} · ${b.nome}`),
       "DESCRIPTION:" + limpar(`Com ${ag.barbeiroNome}.` + (ag.codigo ? ` Cancelar ou remarcar: ${Util.linkCliente(ag.codigo)}` : "")),
-      "LOCATION:" + limpar([b.endereco, b.cidade].filter(Boolean).join(", ")),
+      "LOCATION:" + limpar(ag.local === "domicilio" && ag.endereco ? ag.endereco : [b.endereco, b.cidade].filter(Boolean).join(", ")),
       "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Lembrete", "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     return "data:text/calendar;charset=utf-8," + encodeURIComponent(txt);
@@ -198,13 +259,19 @@ window.PLATAFORMA = {
   // ---------- Cores do site (tema de cada barbearia) ----------
   const TEMA_PADRAO = { destaque: "#F59E0B", fundo: "#0F172A" };
   Util.TEMA_PADRAO = TEMA_PADRAO;
+  // Visual rosé claro, padrão dos ramos de beleza (manicure, sobrancelha, cílios, salão, estética)
+  const TEMA_ROSE = { destaque: "#C2697A", fundo: "#FBF6F3" };
+  Util.TEMA_ROSE = TEMA_ROSE;
+  Util.temaPadraoDe = tipo => (Util.ehFeminino(tipo) ? TEMA_ROSE : TEMA_PADRAO);
   Util.FUNDOS = [
     ["#0F172A", "Azul-marinho"], ["#0A0A0A", "Preto"], ["#1C1C1E", "Grafite"], ["#0B2019", "Verde-escuro"],
-    ["#2A0A12", "Vinho"], ["#1F150D", "Marrom"], ["#170F2A", "Roxo-escuro"]
+    ["#2A0A12", "Vinho"], ["#1F150D", "Marrom"], ["#170F2A", "Roxo-escuro"],
+    ["#FBF6F3", "Creme rosé"], ["#FCF3F5", "Rosa claro"], ["#F7F3FB", "Lavanda clara"], ["#FFFFFF", "Branco"]
   ];
   Util.DESTAQUES = [
     ["#F59E0B", "Dourado"], ["#F97316", "Laranja"], ["#EF4444", "Vermelho"], ["#EC4899", "Rosa"], ["#A855F7", "Roxo"],
-    ["#3B82F6", "Azul"], ["#06B6D4", "Ciano"], ["#22C55E", "Verde"], ["#E5E7EB", "Prata"]
+    ["#3B82F6", "Azul"], ["#06B6D4", "Ciano"], ["#22C55E", "Verde"], ["#E5E7EB", "Prata"],
+    ["#C2697A", "Rosé"], ["#8E3B55", "Vinho"], ["#B08968", "Nude"], ["#9B7BC4", "Lilás"]
   ];
   function rgb(hex) { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   function luminancia(hex) {
@@ -216,6 +283,8 @@ window.PLATAFORMA = {
   Util.contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   // Texto preto ou branco, o que ler melhor sobre a cor
   Util.tintaSobre = c => (luminancia(c) > 0.35 ? "#0F172A" : "#FFFFFF");
+  // Fundo claro? (muda o texto para escuro em toda a tela)
+  Util.fundoClaro = c => luminancia(Util.corValida(c) ? c : TEMA_PADRAO.fundo) > 0.5;
 
   const CSS_TEMA = `
     body.tema, .tema-fundo { background-color: var(--t-bg) !important; }
@@ -229,16 +298,70 @@ window.PLATAFORMA = {
     .tema .bg-amber-500, .tema .hover\\:bg-amber-400:hover { background-color: var(--t-acc) !important; color: var(--t-ink) !important; }
     .tema .gold-gradient { background: linear-gradient(135deg, var(--t-acc-dark) 0%, var(--t-acc) 100%) !important; color: var(--t-ink) !important; }
     .tema .selected { border-color: var(--t-acc) !important; background-color: var(--t-acc-soft) !important; }
-    .tema .accent-amber-500 { accent-color: var(--t-acc); }`;
+    .tema .accent-amber-500 { accent-color: var(--t-acc); }
+    /* ---- Fundo claro (rosé, creme, branco): texto escuro, cartões brancos e sombra suave ---- */
+    body.tema-claro { color: var(--t-txt) !important; }
+    .tema-claro .card-dark { background-color: #FFFFFF !important; border-color: var(--t-line) !important; box-shadow: 0 1px 2px rgba(80, 40, 50, .05), 0 6px 18px -8px rgba(80, 40, 50, .12); }
+    .tema-claro .bg-slate-800, .tema-claro .bg-slate-900, .tema-claro .bg-slate-950 { background-color: var(--t-surface) !important; }
+    .tema-claro .bg-slate-800\\/60 { background-color: var(--t-surface) !important; }
+    .tema-claro .bg-slate-700, .tema-claro .hover\\:bg-slate-700:hover, .tema-claro .hover\\:bg-slate-600:hover { background-color: var(--t-surface2) !important; }
+    .tema-claro .bg-slate-900\\/90, .tema-claro .bg-slate-900\\/95, .tema-claro .bg-slate-950\\/90 { background-color: var(--t-head) !important; }
+    .tema-claro .border-slate-800, .tema-claro .border-slate-700, .tema-claro .border-slate-600, .tema-claro .border-slate-950 { border-color: var(--t-line) !important; }
+    .tema-claro .text-white, .tema-claro .text-slate-100, .tema-claro .text-slate-200, .tema-claro .hover\\:text-white:hover { color: var(--t-txt) !important; }
+    .tema-claro .text-slate-300 { color: var(--t-txt2) !important; }
+    .tema-claro .text-slate-400 { color: var(--t-muted) !important; }
+    .tema-claro .text-slate-500, .tema-claro .text-slate-600 { color: var(--t-muted2) !important; }
+    .tema-claro .text-amber-300 { color: var(--t-acc) !important; }
+    .tema-claro .text-emerald-400 { color: #047857 !important; }
+    .tema-claro .text-rose-400, .tema-claro .text-rose-300, .tema-claro .hover\\:text-rose-400:hover { color: #BE123C !important; }
+    .tema-claro .bg-emerald-500\\/15, .tema-claro .bg-emerald-500\\/20 { background-color: #D1FAE5 !important; }
+    .tema-claro .bg-rose-500\\/15, .tema-claro .bg-rose-500\\/20, .tema-claro .bg-rose-500\\/10 { background-color: #FFE4E6 !important; }
+    .tema-claro .bg-amber-500\\/10, .tema-claro .bg-amber-500\\/15, .tema-claro .bg-amber-500\\/20 { background-color: var(--t-acc-soft) !important; }
+    .tema-claro .hover\\:bg-emerald-600:hover, .tema-claro .hover\\:bg-rose-600:hover { color: #FFFFFF !important; }
+    .tema-claro .hover\\:bg-emerald-600:hover * , .tema-claro .hover\\:bg-rose-600:hover * { color: #FFFFFF !important; }
+    .tema-claro .campo, .tema-claro input:not([type=checkbox]):not([type=radio]):not([type=color]), .tema-claro select, .tema-claro textarea {
+      background-color: #FFFFFF !important; color: var(--t-txt) !important; border-color: var(--t-line) !important; }
+    .tema-claro input::placeholder, .tema-claro textarea::placeholder { color: var(--t-muted2) !important; }
+    .tema-claro input[type="date"]::-webkit-calendar-picker-indicator { filter: none !important; }
+    .tema-claro .capa-sombra { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.08) 45%, var(--t-bg) 100%) !important; }
+    .tema-claro .border-white { border-color: var(--t-txt) !important; }
+    .tema-claro .text-amber-300 { color: var(--t-acc-dark) !important; }
+    /* ---- Tema escuro dentro de uma tela clara (ex.: prévia de cores no painel) ---- */
+    .tema-escuro .card-dark { background-color: var(--t-card) !important; border-color: var(--t-line) !important; box-shadow: none; }
+    .tema-escuro .bg-slate-800, .tema-escuro .bg-slate-900 { background-color: var(--t-surface) !important; }
+    .tema-escuro .bg-slate-900\\/90 { background-color: var(--t-head) !important; }
+    .tema-escuro .border-slate-800, .tema-escuro .border-slate-700 { border-color: var(--t-line) !important; }
+    .tema-escuro .text-white { color: #F8FAFC !important; }
+    .tema-escuro .text-slate-200 { color: #E2E8F0 !important; }
+    /* ---- Painel do gestor com o tema do negócio ---- */
+    .tema .tab-ativa { color: var(--t-acc) !important; border-color: var(--t-acc) !important; }
+    .tema .campo:focus { border-color: var(--t-acc) !important; }
+    /* ---- Visual elegante (ramos de beleza): títulos com serifa e cantos mais suaves ---- */
+    .tema-elegante h1, .tema-elegante h2, .tema-elegante h3, .tema-elegante .titulo { font-family: 'Playfair Display', Georgia, serif !important; letter-spacing: .01em; }
+    .tema-elegante h3.uppercase, .tema-elegante h2.uppercase { font-family: inherit !important; letter-spacing: .08em; }
+    .tema-elegante .rounded-xl { border-radius: 1rem !important; }
+    .tema-elegante .gold-gradient { background: linear-gradient(135deg, var(--t-acc) 0%, color-mix(in srgb, var(--t-acc) 70%, #E8B4A0) 100%) !important; }
+    /* Item escolhido (serviço, horário, dia) sempre na cor de destaque: fica por último para valer sobre as regras acima */
+    .tema .selected, .tema .selected.card-dark { border-color: var(--t-acc) !important; background-color: var(--t-acc-soft) !important; }`;
 
   // Aplica as cores num elemento (body no site do cliente, a prévia no painel)
-  Util.aplicarTema = (el, destaque, fundo) => {
+  // elegante = títulos com serifa (ramos de beleza). Fundo claro troca o texto para escuro sozinho.
+  Util.aplicarTema = (el, destaque, fundo, elegante) => {
     const acc = Util.corValida(destaque) ? destaque : TEMA_PADRAO.destaque;
     const bg = Util.corValida(fundo) ? fundo : TEMA_PADRAO.fundo;
     if (!document.getElementById("css-tema")) {
       const st = document.createElement("style"); st.id = "css-tema"; st.textContent = CSS_TEMA; document.head.appendChild(st);
     }
-    const v = {
+    const claro = Util.fundoClaro(bg);
+    const v = claro ? {
+      "--t-acc": acc, "--t-ink": Util.tintaSobre(acc),
+      "--t-acc-dark": `color-mix(in srgb, ${acc} 82%, #000)`, "--t-acc-soft": `color-mix(in srgb, ${acc} 12%, #fff)`,
+      "--t-bg": bg, "--t-card": "#FFFFFF", "--t-line": `color-mix(in srgb, ${acc} 16%, #EDE4E0)`,
+      "--t-surface": `color-mix(in srgb, ${bg}, ${acc} 5%)`, "--t-surface2": `color-mix(in srgb, ${bg}, ${acc} 11%)`,
+      "--t-head": `color-mix(in srgb, ${bg} 94%, transparent)`,
+      "--t-txt": `color-mix(in srgb, ${acc} 22%, #2A1E22)`, "--t-txt2": `color-mix(in srgb, ${acc} 15%, #4A3A40)`,
+      "--t-muted": `color-mix(in srgb, ${acc} 12%, #6E5E63)`, "--t-muted2": `color-mix(in srgb, ${acc} 10%, #93858A)`
+    } : {
       "--t-acc": acc, "--t-ink": Util.tintaSobre(acc),
       "--t-acc-dark": `color-mix(in srgb, ${acc} 78%, #000)`, "--t-acc-soft": `color-mix(in srgb, ${acc} 13%, transparent)`,
       "--t-bg": bg, "--t-card": `color-mix(in srgb, ${bg}, #fff 7%)`, "--t-line": `color-mix(in srgb, ${bg}, #fff 17%)`,
@@ -247,6 +370,19 @@ window.PLATAFORMA = {
     };
     for (const k in v) el.style.setProperty(k, v[k]);
     el.classList.add("tema");
+    el.classList.toggle("tema-claro", claro);
+    el.classList.toggle("tema-escuro", !claro);
+    el.classList.toggle("tema-elegante", !!elegante);
+    if (elegante && !document.getElementById("fonte-elegante")) {
+      const l = document.createElement("link"); l.id = "fonte-elegante"; l.rel = "stylesheet";
+      l.href = "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&display=swap";
+      document.head.appendChild(l);
+    }
+  };
+  // Tema completo de um negócio: cores salvas (ou o padrão do ramo) + serifa nos ramos de beleza
+  Util.temaDoNegocio = (el, b) => {
+    const pad = Util.temaPadraoDe(b.tipo);
+    Util.aplicarTema(el, b.corDestaque || b.cor_destaque || pad.destaque, b.corFundo || b.cor_fundo || pad.fundo, Util.ehFeminino(b.tipo));
   };
 
   window.Util = Util;
@@ -254,25 +390,29 @@ window.PLATAFORMA = {
   // ---------- Erros em português ----------
   const ERROS = {
     HORARIO_OCUPADO: "Esse horário acabou de ser ocupado. Escolha outro.",
-    LIMITE_AGENDAMENTOS: "Este telefone já tem 3 horários marcados. Fale com a barbearia para agendar mais.",
+    LIMITE_AGENDAMENTOS: "Este telefone já tem 3 horários marcados. Fale com o estabelecimento para agendar mais.",
     DATA_INVALIDA: "Escolha uma data entre hoje e os próximos 4 meses.",
-    DIA_FECHADO: "A barbearia não abre neste dia.",
+    DIA_FECHADO: "Não há atendimento neste dia.",
     FORA_DO_HORARIO: "Esse horário não está disponível. Escolha outro.",
-    BARBEARIA_INDISPONIVEL: "Esta barbearia não está recebendo agendamentos no momento.",
-    DADOS_INVALIDOS: "Algum serviço ou profissional mudou. Recarregue a página e tente de novo.",
-    JA_CADASTRADA: "Esta conta já tem uma barbearia cadastrada.",
+    BARBEARIA_INDISPONIVEL: "Este estabelecimento não está recebendo agendamentos no momento.",
+    DADOS_INVALIDOS: "Algum serviço, profissional ou opção de atendimento mudou. Recarregue a página e tente de novo.",
+    ENDERECO_INVALIDO: "Informe o endereço completo para o atendimento a domicílio (rua, número e bairro).",
+    JA_CADASTRADA: "Esta conta já tem um negócio cadastrado.",
     LINK_INDISPONIVEL: "Esse link já está em uso. Escolha outro.",
     NAO_LOGADO: "Sua sessão expirou. Entre de novo.",
     SEM_PERMISSAO: "Você não tem permissão para isso.",
     TELEFONE_INVALIDO: "Digite o WhatsApp com DDD, só números (ex.: 11 99999-9999).",
-    barbearias_slug_key: "Esse link acabou de ser usado por outra barbearia. Escolha outro.",
-    barbearias_dono_id_key: "Esta conta já tem uma barbearia cadastrada.",
+    barbearias_slug_key: "Esse link acabou de ser usado por outro negócio. Escolha outro.",
+    barbearias_dono_id_key: "Esta conta já tem um negócio cadastrado.",
     barbearias_whatsapp_numeros: "O WhatsApp deve ter só números.",
     barbearias_qr_so_imagem: "Envie o QR Code como imagem (PNG ou JPG).",
     barbearias_cores_hex: "Cor inválida. Escolha uma das cores sugeridas.",
     HORARIO_BLOQUEADO: "Esse horário não está disponível. Escolha outro.",
-    MUITAS_TENTATIVAS: "Muitos agendamentos seguidos desta conexão. Espere um pouco ou fale com a barbearia pelo WhatsApp.",
-    NAO_PODE_CANCELAR: "Este agendamento não pode mais ser cancelado por aqui. Fale com a barbearia.",
+    MUITAS_TENTATIVAS: "Muitos agendamentos seguidos desta conexão. Espere um pouco ou fale com o estabelecimento pelo WhatsApp.",
+    NAO_PODE_CANCELAR: "Este agendamento não pode mais ser cancelado por aqui. Fale com o estabelecimento.",
+    barbearias_v4_campos: "Confira o sinal (porcentagem até 100) e a taxa de domicílio (até R$ 1.000).",
+    agendamentos_v4_campos: "Informe o endereço do atendimento a domicílio.",
+    servicos_retorno_ok: "O retorno deve ser de 0 a 180 dias.",
     barbearias_v3_campos: "Confira o endereço (até 150 letras) e o Instagram (só o nome de usuário, sem @ e sem espaços).",
     barbeiros_foto_ok: "Foto inválida. Envie de novo pelo painel.",
     "security policy for table \"galeria\"": "A galeria já tem 9 fotos. Apague uma para enviar outra.",
@@ -310,7 +450,9 @@ window.PLATAFORMA = {
       servicos: r.servicos || [], total: Number(r.total), duracao: r.duracao,
       data: r.data, hora: String(r.hora).slice(0, 5), cliente: r.cliente, telefone: r.telefone,
       status: r.status, pagamento: r.pagamento, confirmacaoEnviada: r.confirmacao_enviada,
-      codigo: r.codigo, origem: r.origem || "site", criadoEm: r.criado_em
+      codigo: r.codigo, origem: r.origem || "site", criadoEm: r.criado_em,
+      local: r.local || "espaco", enderecoCliente: r.endereco_cliente || "", taxa: Number(r.taxa || 0),
+      sinal: Number(r.sinal || 0), sinalPago: !!r.sinal_pago, lembreteEnviado: !!r.lembrete_enviado
     };
   }
 
@@ -333,7 +475,8 @@ window.PLATAFORMA = {
       if (!sb) return { ok: false, texto: "Sem conexão com o servidor." };
       const { data, error } = await sb.rpc("criar_agendamento", {
         p_barbearia: a.barbeariaId, p_barbeiro: a.barbeiroId, p_servicos: a.servicosIds,
-        p_data: a.data, p_hora: a.hora, p_cliente: a.cliente, p_telefone: a.telefone
+        p_data: a.data, p_hora: a.hora, p_cliente: a.cliente, p_telefone: a.telefone,
+        p_local: a.local || "espaco", p_endereco: a.endereco || ""
       });
       if (error) return { ok: false, texto: traduzir(error), ocupado: /HORARIO_OCUPADO|HORARIO_BLOQUEADO|FORA_DO_HORARIO/.test(String(error.message)) };
       return { ok: true, ...data };
@@ -393,7 +536,8 @@ window.PLATAFORMA = {
     },
     async cadastrarBarbearia(d) {
       return checar(await sb.rpc("cadastrar_barbearia", {
-        p_nome: d.nome, p_slug: d.slug, p_responsavel: d.responsavel, p_telefone: d.telefone, p_cidade: d.cidade
+        p_nome: d.nome, p_slug: d.slug, p_responsavel: d.responsavel, p_telefone: d.telefone, p_cidade: d.cidade,
+        p_tipo: d.tipo || "barbearia"
       }));
     },
     async salvarBarbearia(id, campos) {
@@ -412,7 +556,8 @@ window.PLATAFORMA = {
     async criarManual(a) {
       return checar(await sb.rpc("criar_agendamento_manual", {
         p_barbearia: a.barbeariaId, p_barbeiro: a.barbeiroId, p_servicos: a.servicosIds,
-        p_data: a.data, p_hora: a.hora, p_cliente: a.cliente, p_telefone: a.telefone || ""
+        p_data: a.data, p_hora: a.hora, p_cliente: a.cliente, p_telefone: a.telefone || "",
+        p_local: a.local || "espaco", p_endereco: a.endereco || ""
       }));
     },
     // Envia uma imagem para a pasta da barbearia e devolve o endereço público
@@ -438,7 +583,8 @@ window.PLATAFORMA = {
       return (linhas || []).map(daLinha);
     },
     async atualizarAgendamento(id, m) {
-      const mapa = { status: "status", pagamento: "pagamento", confirmacaoEnviada: "confirmacao_enviada", finalizadoEm: "finalizado_em" };
+      const mapa = { status: "status", pagamento: "pagamento", confirmacaoEnviada: "confirmacao_enviada", finalizadoEm: "finalizado_em",
+                     sinalPago: "sinal_pago", lembreteEnviado: "lembrete_enviado" };
       const campos = {};
       for (const k in m) if (mapa[k]) campos[mapa[k]] = m[k];
       checar(await sb.from("agendamentos").update(campos).eq("id", id));
@@ -452,7 +598,7 @@ window.PLATAFORMA = {
     },
     async todasBarbearias() {
       const linhas = checar(await sb.from("barbearias")
-        .select("id,nome,slug,responsavel,telefone,cidade,email,status,criado_em,status_em")
+        .select("id,nome,slug,responsavel,telefone,cidade,email,status,criado_em,status_em,tipo")
         .order("criado_em", { ascending: false }));
       return linhas || [];
     },

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel do Barbeiro - Gestão & Caixa</title>
+  <title>Painel - Agenda e Caixa</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -30,9 +30,9 @@
     <div class="card-dark rounded-2xl p-6 w-full max-w-sm space-y-4">
       <div class="text-center space-y-2">
         <div class="w-12 h-12 mx-auto rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 text-xl">
-          <i class="fa-solid fa-scissors"></i>
+          <i class="fa-solid fa-calendar-check"></i>
         </div>
-        <h2 class="font-bold text-lg" id="login-plataforma">Área do Barbeiro</h2>
+        <h2 class="font-bold text-lg" id="login-plataforma">Área do profissional</h2>
       </div>
       <div class="grid grid-cols-2 bg-slate-900 rounded-lg p-1 text-sm">
         <button type="button" data-modo="entrar" class="modo-login py-2 rounded-md bg-slate-700 text-white">Entrar</button>
@@ -46,7 +46,7 @@
         <p id="login-ok" class="hidden text-sm text-emerald-400"></p>
         <button id="login-btn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-lg transition disabled:opacity-50">Entrar</button>
       </form>
-      <p id="login-dica" class="hidden text-xs text-slate-400 text-center">Depois de criar a conta, você cadastra sua barbearia e ela fica em análise até ser aprovada.</p>
+      <p id="login-dica" class="hidden text-xs text-slate-400 text-center">Depois de criar a conta, você cadastra o seu negócio e ele fica em análise até ser aprovado.</p>
       <button type="button" id="btn-esqueci" class="block w-full text-center text-xs text-slate-400 hover:text-amber-400">Esqueci minha senha</button>
     </div>
   </div>
@@ -69,11 +69,16 @@
   <div id="tela-cadastro" class="hidden min-h-screen flex items-center justify-center p-4">
     <form id="form-cadastro" class="card-dark rounded-2xl p-6 w-full max-w-md space-y-4">
       <div>
-        <h2 class="font-bold text-lg">Cadastre sua barbearia</h2>
+        <h2 class="font-bold text-lg">Cadastre o seu negócio</h2>
         <p class="text-sm text-slate-400">Depois de enviar, o cadastro passa por aprovação. Você recebe acesso ao painel assim que for aprovado.</p>
       </div>
       <div>
-        <label class="block text-xs text-slate-400 mb-1" for="cad-nome">Nome da barbearia</label>
+        <label class="block text-xs text-slate-400 mb-1" for="cad-tipo">Qual é o seu ramo?</label>
+        <select id="cad-tipo" class="campo"></select>
+        <p class="text-xs text-slate-500 mt-1">Define os serviços de exemplo, as palavras do site e o visual. Dá para mudar depois.</p>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1" for="cad-nome" id="cad-nome-rotulo">Nome da barbearia</label>
         <input id="cad-nome" required maxlength="60" class="campo" placeholder="Barbearia do João">
       </div>
       <div>
@@ -117,11 +122,11 @@
     <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
       <div class="max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-bold shrink-0">
+          <div id="painel-logo" class="w-10 h-10 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-bold shrink-0 overflow-hidden">
             <i class="fa-solid fa-chart-line"></i>
           </div>
           <div class="min-w-0">
-            <h1 class="font-bold text-lg text-white truncate" id="painel-nome">Painel do Barbeiro</h1>
+            <h1 class="font-bold text-lg text-white truncate" id="painel-nome">Painel</h1>
             <p class="text-xs text-slate-400">Controle de Agenda e Fechamento de Caixa</p>
           </div>
         </div>
@@ -140,8 +145,8 @@
       <nav class="max-w-5xl mx-auto px-1 sm:px-4 grid grid-cols-5 sm:flex sm:gap-1 mt-3 text-[11px] sm:text-sm">
         <button data-aba="agenda" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-regular fa-calendar"></i><span>Agenda</span></button>
         <button data-aba="relatorio" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-chart-column"></i><span>Relatório</span></button>
-        <button data-aba="barbeiros" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-user"></i><span>Barbeiros</span></button>
-        <button data-aba="servicos" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-scissors"></i><span>Serviços</span></button>
+        <button data-aba="barbeiros" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-user"></i><span data-v="abaProfs">Barbeiros</span></button>
+        <button data-aba="servicos" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-scissors" id="aba-serv-icone"></i><span>Serviços</span></button>
         <button data-aba="config" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-gear"></i><span class="sm:hidden">Ajustes</span><span class="hidden sm:inline">Configurações</span></button>
       </nav>
     </header>
@@ -152,7 +157,7 @@
       <!-- ===== ABA AGENDA ===== -->
       <section data-painel="agenda" class="painel space-y-6">
         <div id="whats-warning" class="hidden rounded-xl p-4 bg-amber-500/10 border border-amber-500/40 text-sm text-amber-300 flex flex-wrap items-center justify-between gap-3">
-          <span><i class="fa-brands fa-whatsapp mr-1"></i> Cadastre seu WhatsApp para os clientes poderem avisar a barbearia depois de agendar.</span>
+          <span><i class="fa-brands fa-whatsapp mr-1"></i> <span data-vt="Cadastre seu WhatsApp para os clientes poderem avisar {oLocal} depois de agendar.">Cadastre seu WhatsApp para os clientes poderem avisar depois de agendar.</span></span>
           <button data-ir="config" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition">Cadastrar agora</button>
         </div>
 
@@ -172,6 +177,15 @@
 
         <div id="bloqueios-dia" class="space-y-2"></div>
 
+        <!-- Lembretes de retorno: clientes na hora da manutenção -->
+        <details id="lembretes" class="hidden card-dark rounded-xl p-4" open>
+          <summary class="flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer">
+            <span><i class="fa-solid fa-rotate text-amber-500 mr-1"></i> Lembretes de retorno <span id="lembretes-qtd" class="ml-1 text-xs px-2 py-0.5 rounded-full bg-amber-500 text-slate-950"></span></span>
+            <span class="text-xs text-slate-400 font-normal">clientes na hora da manutenção</span>
+          </summary>
+          <div id="lembretes-lista" class="mt-3 space-y-2"></div>
+        </details>
+
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="card-dark rounded-xl p-5 border-l-4 border-l-emerald-500">
             <p class="text-xs text-slate-400 uppercase font-semibold">Faturamento Finalizado (Dia)</p>
@@ -184,7 +198,7 @@
             <p class="text-xs text-slate-500 mt-1" id="stat-pending-text">0 clientes aguardando</p>
           </div>
           <div class="card-dark rounded-xl p-5 border-l-4 border-l-blue-500">
-            <p class="text-xs text-slate-400 uppercase font-semibold">Cortes Finalizados</p>
+            <p class="text-xs text-slate-400 uppercase font-semibold">Atendimentos finalizados</p>
             <p class="text-2xl font-bold text-white mt-1" id="stat-completed-count">0</p>
             <p class="text-xs text-slate-500 mt-1">Ticket médio: <span id="stat-ticket">R$ 0,00</span></p>
           </div>
@@ -226,7 +240,7 @@
             <div id="rel-servicos" class="space-y-3"></div>
           </div>
           <div class="card-dark rounded-xl p-5">
-            <h3 class="text-sm uppercase tracking-wider text-amber-500 font-semibold mb-4">Atendimentos por barbeiro</h3>
+            <h3 class="text-sm uppercase tracking-wider text-amber-500 font-semibold mb-4" data-vt="Atendimentos por {prof}">Atendimentos por barbeiro</h3>
             <div id="rel-barbeiros" class="space-y-3"></div>
           </div>
         </div>
@@ -240,13 +254,13 @@
       <section data-painel="barbeiros" class="painel hidden space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="font-bold text-lg">Barbeiros</h2>
-            <p class="text-sm text-slate-400">Quem aparece para o cliente escolher. Desative quem estiver de folga ou saiu.</p>
+            <h2 class="font-bold text-lg" data-v="Profs">Barbeiros</h2>
+            <p class="text-sm text-slate-400">Quem aparece para o cliente escolher. Desative quem estiver de folga ou saiu. Com uma pessoa só, o cliente nem vê essa escolha.</p>
           </div>
         </div>
         <div id="lista-barbeiros" class="space-y-2"></div>
         <form id="form-novo-barbeiro" class="card-dark rounded-xl p-3 flex gap-2">
-          <input id="novo-barbeiro-nome" required maxlength="40" placeholder="Nome do novo barbeiro" class="campo">
+          <input id="novo-barbeiro-nome" required maxlength="40" placeholder="Nome do novo barbeiro" data-vp="Nome de quem vai atender" class="campo">
           <button class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 rounded-lg text-sm whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>Adicionar</button>
         </form>
       </section>
@@ -255,7 +269,7 @@
       <section data-painel="servicos" class="painel hidden space-y-4">
         <div>
           <h2 class="font-bold text-lg">Serviços</h2>
-          <p class="text-sm text-slate-400">Nome, preço e duração de cada serviço. A duração define quanto tempo o horário fica ocupado.</p>
+          <p class="text-sm text-slate-400">Nome, preço e duração de cada serviço. A duração define quanto tempo o horário fica ocupado. "Retorno" é em quantos dias o cliente costuma voltar (manutenção); deixe 0 se não tiver.</p>
         </div>
         <div id="lista-servicos" class="space-y-2"></div>
         <button id="btn-novo-servico" class="w-full card-dark hover:border-amber-500 rounded-xl p-3 text-sm text-amber-400 transition"><i class="fa-solid fa-plus mr-1"></i>Adicionar serviço</button>
@@ -266,7 +280,7 @@
         <form id="form-config" class="space-y-6">
 
           <div class="card-dark rounded-xl p-5 space-y-4">
-            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Perfil da barbearia</h2>
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold" data-vt="Perfil {doLocal}">Perfil da barbearia</h2>
             <p class="text-xs text-slate-500 -mt-2">Aparece no topo da sua página de agendamento. As fotos são salvas na hora em que você escolhe.</p>
             <div class="grid sm:grid-cols-[auto,1fr] gap-4 items-start">
               <div class="flex flex-col items-center gap-2">
@@ -285,13 +299,18 @@
             <p id="foto-status" class="hidden text-xs text-slate-400"></p>
             <div class="grid sm:grid-cols-2 gap-3">
               <div class="sm:col-span-2">
+                <label for="cfg-tipo" class="block text-xs text-slate-400 mb-1">Ramo do negócio</label>
+                <select id="cfg-tipo" class="campo"></select>
+                <p class="text-xs text-slate-500 mt-1">Muda as palavras do site (barbeiro ou profissional, barbearia ou estúdio) e o visual padrão.</p>
+              </div>
+              <div class="sm:col-span-2">
                 <label for="cfg-endereco" class="block text-xs text-slate-400 mb-1">Endereço (para o botão "Como chegar")</label>
                 <input id="cfg-endereco" maxlength="150" placeholder="Rua, número - bairro" class="campo">
               </div>
               <div>
                 <label for="cfg-instagram" class="block text-xs text-slate-400 mb-1">Instagram</label>
                 <div class="flex"><span class="bg-slate-700 border border-slate-700 rounded-l-lg px-3 py-2 text-sm text-slate-300">@</span>
-                  <input id="cfg-instagram" maxlength="31" placeholder="suabarbearia" class="campo rounded-l-none"></div>
+                  <input id="cfg-instagram" maxlength="31" placeholder="seuinstagram" class="campo rounded-l-none"></div>
               </div>
               <div>
                 <label for="cfg-fuso" class="block text-xs text-slate-400 mb-1">Fuso horário</label>
@@ -302,7 +321,7 @@
 
           <div class="card-dark rounded-xl p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Galeria de cortes</h2>
+              <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Galeria de trabalhos</h2>
               <span id="galeria-conta" class="text-xs text-slate-400"></span>
             </div>
             <p class="text-xs text-slate-500 -mt-1">Até 9 fotos dos seus trabalhos. Aparecem em "Nossos trabalhos" na página de agendamento.</p>
@@ -346,7 +365,7 @@
               </div>
             </div>
             <div>
-              <p class="text-xs text-slate-400 mb-2">Dias em que a barbearia NÃO abre</p>
+              <p class="text-xs text-slate-400 mb-2" data-vt="Dias em que {oLocal} NÃO abre">Dias em que NÃO abre</p>
               <div id="cfg-dias" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
@@ -354,20 +373,52 @@
           <div class="card-dark rounded-xl p-5 space-y-4">
             <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">WhatsApp</h2>
             <div>
-              <label for="cfg-whats" class="block text-xs text-slate-400 mb-1">WhatsApp da barbearia (com DDD)</label>
+              <label for="cfg-whats" class="block text-xs text-slate-400 mb-1" data-vt="WhatsApp {doLocal} (com DDD)">WhatsApp (com DDD)</label>
               <div class="flex">
                 <span class="bg-slate-700 border border-slate-700 rounded-l-lg px-3 py-2 text-sm text-slate-300">+55</span>
                 <input id="cfg-whats" type="tel" maxlength="16" placeholder="(11) 99999-9999" class="campo rounded-l-none">
               </div>
               <p id="cfg-whats-erro" class="hidden text-xs text-rose-400 mt-1">Digite o DDD e o número (10 ou 11 dígitos).</p>
-              <p class="text-xs text-slate-500 mt-1">Os clientes usam este número para avisar a barbearia depois de agendar.</p>
+              <p class="text-xs text-slate-500 mt-1" data-vt="Os clientes usam este número para avisar {oLocal} depois de agendar.">Os clientes usam este número para avisar depois de agendar.</p>
             </div>
             <div>
               <label for="cfg-msg" class="block text-xs text-slate-400 mb-1">Mensagem de confirmação para o cliente</label>
               <textarea id="cfg-msg" rows="7" class="campo"></textarea>
-              <p class="text-xs text-slate-500 mt-1">Preenchidos sozinhos: {cliente} {servicos} {barbeiro} {data} {diaSemana} {hora} {total} {barbearia}</p>
+              <p class="text-xs text-slate-500 mt-1">Preenchidos sozinhos: {cliente} {servicos} {barbeiro} {data} {diaSemana} {hora} {total} {barbearia} {link} {emoji} {emojiServico} {extras} (endereço do domicílio e sinal) {sinal}</p>
             </div>
             <button type="button" id="cfg-testar" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-sm px-4 py-2 rounded-lg transition"><i class="fa-brands fa-whatsapp mr-1"></i>Testar no meu WhatsApp</button>
+          </div>
+
+          <div class="card-dark rounded-xl p-5 space-y-4">
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Sinal e atendimento a domicílio</h2>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label for="cfg-sinal-tipo" class="block text-xs text-slate-400">Sinal para garantir o horário</label>
+                <select id="cfg-sinal-tipo" class="campo">
+                  <option value="nenhum">Não cobrar sinal</option>
+                  <option value="fixo">Valor fixo (R$)</option>
+                  <option value="percentual">Porcentagem do total (%)</option>
+                </select>
+                <div id="cfg-sinal-valor-box" class="hidden">
+                  <label for="cfg-sinal-valor" class="block text-xs text-slate-400 mb-1" id="cfg-sinal-rotulo">Valor do sinal</label>
+                  <input id="cfg-sinal-valor" type="number" min="0" step="0.01" class="campo">
+                </div>
+                <p class="text-xs text-slate-500">O cliente vê o valor ao agendar, junto com o seu QR Code e a chave Pix (configure mais abaixo). Na agenda, você marca "Sinal recebido".</p>
+              </div>
+              <div class="space-y-2">
+                <label for="cfg-domicilio" class="block text-xs text-slate-400">Atendimento a domicílio</label>
+                <select id="cfg-domicilio" class="campo">
+                  <option value="nao">Não atendo a domicílio</option>
+                  <option value="tambem">Também atendo a domicílio (o cliente escolhe)</option>
+                  <option value="so">Só atendo a domicílio</option>
+                </select>
+                <div id="cfg-taxa-box" class="hidden">
+                  <label for="cfg-taxa" class="block text-xs text-slate-400 mb-1">Taxa de deslocamento (R$, 0 = sem taxa)</label>
+                  <input id="cfg-taxa" type="number" min="0" max="1000" step="0.01" class="campo">
+                </div>
+                <p class="text-xs text-slate-500">No domicílio, o cliente informa o endereço ao agendar e a taxa entra no total.</p>
+              </div>
+            </div>
           </div>
 
           <div class="card-dark rounded-xl p-5 space-y-4">
@@ -375,7 +426,7 @@
               <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">Cores do site</h2>
               <button type="button" id="cor-restaurar" class="text-xs text-slate-400 hover:text-white"><i class="fa-solid fa-rotate-left mr-1"></i>Restaurar padrão</button>
             </div>
-            <p class="text-xs text-slate-500 -mt-2">Mudam a página de agendamento dos seus clientes. O painel continua igual.</p>
+            <p class="text-xs text-slate-500 -mt-2">Mudam a página de agendamento dos seus clientes. Nos ramos de beleza, o painel também usa essas cores.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div class="space-y-4">
                 <div>
@@ -396,18 +447,18 @@
                 <p class="text-xs text-slate-400 mb-2">Prévia</p>
                 <div id="cor-previa" class="rounded-xl border border-slate-700 overflow-hidden text-sm" aria-label="Prévia das cores do site">
                   <div class="bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-full gold-gradient flex items-center justify-center text-xs"><i class="fa-solid fa-scissors"></i></div>
+                    <div class="w-7 h-7 rounded-full gold-gradient flex items-center justify-center text-xs"><i class="fa-solid fa-scissors" id="previa-icone"></i></div>
                     <div><p class="font-bold text-white text-xs" id="previa-nome">Barbearia</p><p class="text-[10px] text-amber-500">Agendamento Online</p></div>
                   </div>
                   <div class="p-3 space-y-2">
                     <p class="text-[10px] uppercase tracking-wider text-amber-500 font-semibold">2. Selecione os serviços</p>
                     <div class="card-dark selected rounded-lg p-2 flex items-center justify-between">
-                      <span class="text-white text-xs"><i class="fa-solid fa-scissors text-amber-500 mr-1"></i>Corte</span>
-                      <span class="font-bold text-amber-400 text-xs">R$ 40,00</span>
+                      <span class="text-white text-xs" id="previa-s1"><i class="fa-solid fa-scissors text-amber-500 mr-1"></i>Corte</span>
+                      <span class="font-bold text-amber-400 text-xs" id="previa-p1">R$ 40,00</span>
                     </div>
                     <div class="card-dark rounded-lg p-2 flex items-center justify-between">
-                      <span class="text-white text-xs"><i class="fa-solid fa-user-tie text-amber-500 mr-1"></i>Barba</span>
-                      <span class="font-bold text-amber-400 text-xs">R$ 30,00</span>
+                      <span class="text-white text-xs" id="previa-s2"><i class="fa-solid fa-user-tie text-amber-500 mr-1"></i>Barba</span>
+                      <span class="font-bold text-amber-400 text-xs" id="previa-p2">R$ 30,00</span>
                     </div>
                     <div class="grid grid-cols-3 gap-1">
                       <span class="rounded border border-slate-700 text-slate-200 text-[11px] text-center py-1">09:00</span>
@@ -461,7 +512,7 @@
         <button type="button" class="fechar-modal text-slate-400 hover:text-white" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button></div>
       <p class="text-xs text-slate-400 -mt-2">Para cliente que chegou sem marcar ou ligou. Pode ser em qualquer horário.</p>
       <div class="grid grid-cols-2 gap-3">
-        <div><label for="man-barbeiro" class="block text-xs text-slate-400 mb-1">Barbeiro</label><select id="man-barbeiro" class="campo"></select></div>
+        <div><label for="man-barbeiro" class="block text-xs text-slate-400 mb-1" data-v="Prof">Barbeiro</label><select id="man-barbeiro" class="campo"></select></div>
         <div><label for="man-data" class="block text-xs text-slate-400 mb-1">Data</label><input id="man-data" type="date" required class="campo"></div>
       </div>
       <div><p class="text-xs text-slate-400 mb-1">Serviços</p><div id="man-servicos" class="grid grid-cols-2 gap-2"></div></div>
@@ -473,6 +524,10 @@
       <div class="grid grid-cols-2 gap-3">
         <div><label for="man-cliente" class="block text-xs text-slate-400 mb-1">Cliente</label><input id="man-cliente" required minlength="2" maxlength="60" class="campo"></div>
         <div><label for="man-fone" class="block text-xs text-slate-400 mb-1">WhatsApp (opcional)</label><input id="man-fone" maxlength="16" inputmode="numeric" class="campo"></div>
+      </div>
+      <div id="man-local-box" class="hidden space-y-2">
+        <label class="flex items-center gap-2 text-sm cursor-pointer"><input id="man-domicilio" type="checkbox" class="accent-amber-500"> <i class="fa-solid fa-house-chimney text-amber-500"></i> Atendimento a domicílio</label>
+        <input id="man-endereco" maxlength="200" placeholder="Endereço do cliente (rua, número, bairro)" class="campo hidden">
       </div>
       <p id="man-resumo" class="text-sm text-slate-300"></p>
       <p id="man-erro" class="hidden text-sm text-rose-400"></p>
@@ -525,10 +580,16 @@
     const U = window.Util;
     const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", cartao: "Cartão" };
     const ICONES = [
-      ["fa-scissors", "Tesoura"], ["fa-user-tie", "Barba"], ["fa-star", "Estrela"], ["fa-eye", "Sobrancelha"],
-      ["fa-paintbrush", "Pincel"], ["fa-droplet", "Gota"], ["fa-spa", "Spa"], ["fa-hand-sparkles", "Brilho"],
-      ["fa-child", "Infantil"], ["fa-fire", "Fogo"]
+      ["fa-scissors", "Tesoura"], ["fa-user-tie", "Barba"], ["fa-star", "Estrela"], ["fa-eye", "Olho / sobrancelha"],
+      ["fa-hand-sparkles", "Mão / unhas"], ["fa-shoe-prints", "Pés"], ["fa-gem", "Gel / joia"], ["fa-paintbrush", "Pincel / henna"],
+      ["fa-wand-magic-sparkles", "Varinha"], ["fa-feather", "Pena / cílios"], ["fa-wind", "Escova"], ["fa-spa", "Spa"],
+      ["fa-leaf", "Folha / massagem"], ["fa-hand-holding-heart", "Cuidado"], ["fa-heart", "Coração"], ["fa-crown", "Coroa"],
+      ["fa-droplet", "Gota"], ["fa-child", "Infantil"], ["fa-fire", "Fogo"], ["fa-rotate", "Retorno"]
     ];
+    // Exemplo de nome no cadastro, por ramo
+    const EXEMPLO_NOME = { barbearia: "Barbearia do João", manicure: "Studio Bella Unhas", sobrancelha: "Olhar Design de Sobrancelhas",
+      cilios: "Lash Studio Ana", salao: "Salão Bella", estetica: "Clínica Pele Leve", outro: "Espaço Bem-Estar" };
+    let V = U.vocab("barbearia");   // palavras do ramo (barbeiro/profissional, barbearia/estúdio...)
     const $ = id => document.getElementById(id);
 
     let BB = null;          // a barbearia do gestor (linha do banco)
@@ -551,7 +612,7 @@
     }
 
     async function iniciar() {
-      $("login-plataforma").textContent = PLATAFORMA.nome + " · Área do Barbeiro";
+      $("login-plataforma").textContent = PLATAFORMA.nome + " · Área do profissional";
       if (!Api.disponivel) {
         mostrarTela("tela-login");
         mostrarErroLogin("Não foi possível carregar o sistema. Confira sua internet e recarregue a página.");
@@ -572,6 +633,7 @@
       }
       if (recuperando) { mostrarTela("tela-senha"); return; }
       if (!BB) { prepararCadastro(u); mostrarTela("tela-cadastro"); return; }
+      aplicarRamo();
       if (BB.status !== "ativa") { mostrarStatus(BB.status); return; }
       abrirPainel();
     }
@@ -654,7 +716,20 @@
 
     // ================= CADASTRO DA BARBEARIA =================
     let slugEditado = false, timerSlug = null, slugOk = false;
-    function prepararCadastro(u) { $("cad-erro").classList.add("hidden"); }
+    function prepararCadastro(u) {
+      $("cad-erro").classList.add("hidden");
+      if (!$("cad-tipo").options.length) {
+        $("cad-tipo").innerHTML = U.TIPOS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+      }
+      atualizarRamoCadastro();
+    }
+    function atualizarRamoCadastro() {
+      const t = $("cad-tipo").value || "barbearia", v = U.vocab(t);
+      $("cad-nome-rotulo").textContent = "Nome " + v.doLocal;
+      $("cad-nome").placeholder = EXEMPLO_NOME[t] || "";
+      $("cad-slug").placeholder = U.paraSlug(EXEMPLO_NOME[t] || "meu-negocio");
+    }
+    $("cad-tipo").addEventListener("change", atualizarRamoCadastro);
 
     async function conferirSlug() {
       const slug = $("cad-slug").value;
@@ -694,7 +769,7 @@
       try {
         await Api.cadastrarBarbearia({
           nome: $("cad-nome").value.trim(), slug: $("cad-slug").value, responsavel: $("cad-resp").value.trim(),
-          telefone: $("cad-fone").value.trim(), cidade: $("cad-cidade").value.trim()
+          telefone: $("cad-fone").value.trim(), cidade: $("cad-cidade").value.trim(), tipo: $("cad-tipo").value
         });
         await iniciar();
       } catch (err) { $("cad-erro").textContent = err.message; $("cad-erro").classList.remove("hidden"); }
@@ -705,11 +780,11 @@
     function mostrarStatus(status) {
       const cfg = {
         pendente:  ["fa-hourglass-half", "bg-amber-500/20 text-amber-400", "Cadastro em análise",
-                    `Recebemos o cadastro da ${BB.nome}. Assim que for aprovado, este painel é liberado e seu link de agendamento passa a funcionar.`],
+                    `Recebemos o cadastro de ${BB.nome}. Assim que for aprovado, este painel é liberado e seu link de agendamento passa a funcionar.`],
         recusada:  ["fa-circle-xmark", "bg-rose-500/20 text-rose-400", "Cadastro não aprovado",
-                    "O cadastro desta barbearia não foi aprovado. Entre em contato com o suporte da plataforma para saber mais."],
+                    `O cadastro de ${BB.nome} não foi aprovado. Entre em contato com o suporte da plataforma para saber mais.`],
         bloqueada: ["fa-lock", "bg-rose-500/20 text-rose-400", "Conta bloqueada",
-                    "O acesso desta barbearia está suspenso e o link de agendamento está desativado. Entre em contato com o suporte da plataforma."]
+                    `O acesso de ${BB.nome} está suspenso e o link de agendamento está desativado. Entre em contato com o suporte da plataforma.`]
       }[status];
       $("status-icone").className = "w-14 h-14 mx-auto rounded-full flex items-center justify-center text-2xl " + cfg[1];
       $("status-icone").innerHTML = `<i class="fa-solid ${cfg[0]}"></i>`;
@@ -718,6 +793,18 @@
       mostrarTela("tela-status");
     }
     $("status-atualizar").addEventListener("click", iniciar);
+
+    // ================= RAMO DO NEGÓCIO (palavras e visual do painel) =================
+    function aplicarRamo() {
+      V = U.vocab(BB.tipo);
+      U.aplicarVocab(document, V);
+      $("aba-serv-icone").className = "fa-solid " + (V.tipo === "barbearia" ? "fa-scissors" : "fa-list-check");
+      // Ramos de beleza: o painel usa as cores do negócio (rosé claro por padrão). Barbearia continua dourada.
+      if (V.feminino) U.temaDoNegocio(document.body, BB);
+      else { document.body.classList.remove("tema", "tema-claro", "tema-escuro", "tema-elegante"); }
+      if (BB.logo_url) $("painel-logo").innerHTML = `<img src="${U.esc(BB.logo_url)}" alt="" class="w-full h-full object-cover">`;
+      else $("painel-logo").innerHTML = `<i class="fa-solid ${V.feminino ? V.icone : "fa-chart-line"}"></i>`;
+    }
 
     // ================= PAINEL =================
     async function abrirPainel() {
@@ -729,6 +816,7 @@
       irPara("agenda");
       await carregarCatalogo();
       render();
+      carregarLembretes();
       iniciarAtualizacao();
     }
 
@@ -745,7 +833,7 @@
       if (aba === "config") preencherConfig();
       if (aba === "barbeiros") renderBarbeiros();
       if (aba === "servicos") renderServicos();
-      if (aba === "agenda") render();
+      if (aba === "agenda") { render(); carregarLembretes(); }
       if (aba === "relatorio") renderRelatorio();
     }
     document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => irPara(b.dataset.aba)));
@@ -758,9 +846,11 @@
         erroGeral(null);
       } catch (err) { erroGeral(err.message); }
       const sel = $("filter-barber"), atual = sel.value;
-      sel.innerHTML = `<option value="">Todos os barbeiros</option>` +
+      sel.innerHTML = `<option value="">Todos os ${V.profs}</option>` +
         barbeiros.map(b => `<option value="${U.esc(b.id)}">${U.esc(b.nome)}</option>`).join("");
       sel.value = atual;
+      // Profissional autônomo: sem filtro de profissional
+      sel.classList.toggle("hidden", barbeiros.filter(b => b.ativo).length <= 1 && !atual);
     }
 
     // ================= AGENDA =================
@@ -825,7 +915,7 @@
     function cardAgendamento(a) {
       const fim = U.paraHora(U.paraMin(a.hora) + a.duracao);
       const fone = a.telefone ? U.foneWhats(a.telefone) : "";
-      const link = fone ? "https://wa.me/" + fone + "?text=" + encodeURIComponent(U.mensagemConfirmacao(BB.mensagem_confirmacao, a, BB.nome)) : "";
+      const link = fone ? "https://wa.me/" + fone + "?text=" + encodeURIComponent(U.mensagemConfirmacao(BB.mensagem_confirmacao, a, BB.nome, BB.tipo, BB.pix_chave)) : "";
       const whatsInfo = !fone ? "" : a.status === "pendente"
         ? `<a href="${link}" target="_blank" rel="noopener" data-confirmar="${a.id}"
              class="inline-flex items-center gap-1 mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg transition
@@ -851,6 +941,12 @@
         <div class="flex-1 min-w-0">
           <div class="flex flex-wrap items-center gap-2"><p class="font-semibold text-white">${U.esc(a.cliente)}</p>${badge}${a.origem === "manual" ? `<span class="text-xs px-2 py-1 rounded-full bg-slate-700 text-slate-300"><i class="fa-solid fa-store mr-1"></i>Balcão</span>` : ""}</div>
           <p class="text-sm text-slate-300">${U.esc(a.servicos.map(s => s.nome).join(" + "))} · <span class="text-slate-400">${U.esc(a.barbeiroNome)}</span></p>
+          ${a.local === "domicilio" ? `<p class="text-xs text-slate-300 mt-1"><i class="fa-solid fa-house-chimney text-amber-500 mr-1"></i>A domicílio${a.enderecoCliente ? ": " + `<a href="${U.esc(U.linkMapa(a.enderecoCliente, BB.cidade))}" target="_blank" rel="noopener" class="underline">${U.esc(a.enderecoCliente)}</a>` : ""}${a.taxa ? ` <span class="text-slate-500">(taxa ${U.reais(a.taxa)})</span>` : ""}</p>` : ""}
+          ${a.sinal > 0 && a.status !== "cancelado" ? (a.sinalPago
+            ? `<p class="text-xs mt-1"><span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400"><i class="fa-solid fa-shield-heart mr-1"></i>Sinal pago · ${U.reais(a.sinal)}</span>
+                 ${a.status === "pendente" ? `<button data-acao="sinal-desfazer" data-id="${a.id}" class="text-slate-500 hover:text-white ml-1 underline">desfazer</button>` : ""}</p>`
+            : `<p class="text-xs mt-1"><span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400"><i class="fa-solid fa-shield-heart mr-1"></i>Sinal pendente · ${U.reais(a.sinal)}</span>
+                 ${a.status === "pendente" ? `<button data-acao="sinal" data-id="${a.id}" class="ml-1 text-emerald-400 hover:underline font-semibold">Sinal recebido</button>` : ""}</p>`) : ""}
           <div>${whatsInfo}</div>
         </div>
         <div class="flex items-center gap-2 sm:flex-col sm:items-end">
@@ -872,9 +968,13 @@
       if (!btn) return;
       const ag = listaDoDia.find(a => a.id === btn.dataset.id);
       if (!ag) return;
+      if (btn.dataset.acao === "sinal") { salvarAgendamento(ag.id, { sinalPago: true }); return; }
+      if (btn.dataset.acao === "sinal-desfazer") { salvarAgendamento(ag.id, { sinalPago: false }); return; }
       if (btn.dataset.acao === "finalizar") {
         pagandoId = ag.id;
-        $("pay-info").textContent = `${ag.cliente} · ${ag.servicos.map(s => s.nome).join(" + ")} · ${U.reais(ag.total)}. Como foi pago?`;
+        const falta = ag.sinalPago ? Math.max(0, ag.total - ag.sinal) : ag.total;
+        $("pay-info").textContent = `${ag.cliente} · ${ag.servicos.map(s => s.nome).join(" + ")} · ${U.reais(ag.total)}` +
+          (ag.sinalPago && ag.sinal > 0 ? ` (sinal de ${U.reais(ag.sinal)} já pago, falta ${U.reais(falta)})` : "") + ". Como foi pago?";
         $("pay-modal").classList.remove("hidden");
       } else if (btn.dataset.acao === "cancelar") {
         if (confirm(`Cancelar o horário de ${ag.cliente} às ${ag.hora}? O horário volta a ficar livre no site.`)) salvarAgendamento(ag.id, { status: "cancelado" });
@@ -900,6 +1000,59 @@
     });
     $("pay-cancel").addEventListener("click", () => { pagandoId = null; $("pay-modal").classList.add("hidden"); });
 
+    // ================= LEMBRETES DE RETORNO =================
+    // Clientes cujo último atendimento finalizado tem "retorno" e já está na hora (ou quase) de voltar,
+    // sem horário marcado e sem lembrete enviado.
+    let LEMBRETES = [], lembretesEm = 0;
+    async function carregarLembretes(forcar) {
+      if (!BB || (!forcar && Date.now() - lembretesEm < 5 * 60000)) { desenharLembretes(); return; }
+      const hoje = U.hojeEm(BB.fuso);
+      let lista = [];
+      try { lista = await Api.agendaPeriodo(BB.id, U.somarDias(hoje, -240), U.somarDias(hoje, 120)); } catch (e) { return; }
+      lembretesEm = Date.now();
+      const porFone = {};
+      lista.forEach(a => {
+        const f = String(a.telefone || "").replace(/\D/g, "");
+        if (!f) return;
+        (porFone[f] = porFone[f] || []).push(a);
+      });
+      LEMBRETES = [];
+      Object.values(porFone).forEach(ags => {
+        if (ags.some(a => a.status === "pendente" && a.data >= hoje)) return;   // já tem horário marcado
+        const fin = ags.filter(a => a.status === "finalizado").sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
+        const ult = fin[fin.length - 1];
+        if (!ult || ult.lembreteEnviado) return;
+        const dias = Math.max(0, ...ult.servicos.map(s => Number(s.retorno || 0)));
+        if (!dias) return;
+        const quando = U.somarDias(ult.data, dias);
+        if (quando > U.somarDias(hoje, 2) || quando < U.somarDias(hoje, -45)) return;
+        const passados = Math.round((new Date(hoje) - new Date(ult.data)) / 86400000);
+        LEMBRETES.push({ ag: ult, quando, passados, servico: ult.servicos.map(s => s.nome).join(" + ") });
+      });
+      LEMBRETES.sort((a, b) => a.quando.localeCompare(b.quando));
+      desenharLembretes();
+    }
+    function desenharLembretes() {
+      $("lembretes").classList.toggle("hidden", !LEMBRETES.length);
+      $("lembretes-qtd").textContent = LEMBRETES.length;
+      $("lembretes-lista").innerHTML = LEMBRETES.map(l => {
+        const msg = (PLATAFORMA.mensagemRetorno || "").replace(/\{(\w+)\}/g, (m, k) => ({
+          cliente: String(l.ag.cliente).split(" ")[0], dias: l.passados, servico: l.servico, barbearia: BB.nome,
+          link: U.linkBarbearia(BB.slug), emoji: V.emoji }[k] ?? m));
+        const href = "https://wa.me/" + U.foneWhats(l.ag.telefone) + "?text=" + encodeURIComponent(msg);
+        return `<div class="flex flex-wrap items-center gap-2 bg-slate-800/60 rounded-lg px-3 py-2 text-sm">
+          <div class="flex-1 min-w-0"><b class="text-white">${U.esc(l.ag.cliente)}</b> <span class="text-slate-400">· ${U.esc(l.servico)} em ${U.dataBR(l.ag.data)} (há ${l.passados} dias)</span></div>
+          <a href="${href}" target="_blank" rel="noopener" data-lembrete="${l.ag.id}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg"><i class="fa-brands fa-whatsapp mr-1"></i>Enviar lembrete</a>
+        </div>`;
+      }).join("");
+    }
+    $("lembretes-lista").addEventListener("click", async e => {
+      const a = e.target.closest("[data-lembrete]"); if (!a) return;
+      const id = a.dataset.lembrete;
+      LEMBRETES = LEMBRETES.filter(l => l.ag.id !== id); desenharLembretes();
+      try { await Api.atualizarAgendamento(id, { lembreteEnviado: true }); } catch (err) {}
+    });
+
     // ================= BARBEIROS =================
     function renderBarbeiros() {
       $("lista-barbeiros").innerHTML = barbeiros.length ? barbeiros.map(b => `
@@ -915,8 +1068,8 @@
           </label>
           <button class="salvar-barbeiro bg-slate-800 hover:bg-emerald-600 text-slate-200 px-3 py-2 rounded-lg text-sm" title="Salvar"><i class="fa-solid fa-floppy-disk"></i></button>
           <button class="apagar-barbeiro bg-slate-800 hover:bg-rose-600 text-slate-300 px-3 py-2 rounded-lg text-sm" title="Remover"><i class="fa-solid fa-trash"></i></button>
-        </div>`).join("") + `<p class="text-xs text-slate-500">Toque na foto (ou na inicial) para enviar a foto do barbeiro.</p>`
-        : `<p class="text-sm text-slate-400">Nenhum barbeiro cadastrado. Adicione pelo menos um para receber agendamentos.</p>`;
+        </div>`).join("") + `<p class="text-xs text-slate-500">Toque na foto (ou na inicial) para enviar a foto de cada ${V.prof}.</p>`
+        : `<p class="text-sm text-slate-400">Ninguém cadastrado. Adicione pelo menos ${V.tipo === "barbearia" ? "um barbeiro" : "uma pessoa"} para receber agendamentos.</p>`;
     }
     $("lista-barbeiros").addEventListener("click", async e => {
       const linha = e.target.closest("[data-id]");
@@ -928,7 +1081,7 @@
           if (!nome) return alert("Digite o nome.");
           await Api.atualizar("barbeiros", id, { nome, ativo: linha.querySelector(".ativo-barbeiro").checked });
         } else if (e.target.closest(".apagar-barbeiro")) {
-          if (!confirm("Remover este barbeiro? Os atendimentos antigos continuam no histórico.\nDica: se for só uma folga, desmarque \"Ativo\" em vez de remover.")) return;
+          if (!confirm(`Remover ${V.tipo === "barbearia" ? "este barbeiro" : "esta pessoa da equipe"}? Os atendimentos antigos continuam no histórico.\nDica: se for só uma folga, desmarque "Ativo" em vez de remover.`)) return;
           await Api.apagar("barbeiros", id);
         } else return;
         await carregarCatalogo(); renderBarbeiros();
@@ -984,7 +1137,11 @@
             <label class="block text-[11px] text-slate-500 mb-1">Ícone</label>
             <select class="campo s-icone">${ICONES.map(([v, n]) => `<option value="${v}" ${s.icone === v ? "selected" : ""}>${n}</option>`).join("")}</select>
           </div>
-          <div class="col-span-12 sm:col-span-2 flex items-center gap-2 justify-end">
+          <div class="col-span-5 sm:col-span-2">
+            <label class="block text-[11px] text-slate-500 mb-1" title="Em quantos dias o cliente costuma voltar. 0 = sem lembrete">Retorno (dias)</label>
+            <input value="${s.retorno_dias ?? 0}" type="number" min="0" max="180" step="1" class="campo s-retorno">
+          </div>
+          <div class="col-span-7 sm:col-span-12 flex items-center gap-2 justify-end">
             <label class="flex items-center gap-1 text-xs text-slate-300 cursor-pointer whitespace-nowrap" title="Mostra o selo Mais pedido no site"><input type="checkbox" class="s-destaque accent-amber-500" ${s.destaque ? "checked" : ""}> <i class="fa-solid fa-fire text-amber-500"></i></label>
             ${novo ? "" : `<label class="flex items-center gap-1 text-xs text-slate-300 cursor-pointer"><input type="checkbox" class="s-ativo accent-amber-500" ${s.ativo ? "checked" : ""}> Ativo</label>`}
             <button class="s-salvar bg-slate-800 hover:bg-emerald-600 text-slate-200 px-3 py-2 rounded-lg text-sm" title="Salvar"><i class="fa-solid fa-floppy-disk"></i></button>
@@ -1000,7 +1157,7 @@
     $("btn-novo-servico").addEventListener("click", () => {
       const lista = $("lista-servicos");
       if (!servicos.length) lista.innerHTML = "";
-      lista.insertAdjacentHTML("beforeend", linhaServico({ icone: "fa-scissors" }, true));
+      lista.insertAdjacentHTML("beforeend", linhaServico({ icone: V.tipo === "barbearia" ? "fa-scissors" : "fa-star" }, true));
       lista.lastElementChild.querySelector(".s-nome").focus();
     });
     $("lista-servicos").addEventListener("click", async e => {
@@ -1013,8 +1170,10 @@
             nome: linha.querySelector(".s-nome").value.trim(),
             preco: Number(linha.querySelector(".s-preco").value),
             duracao: parseInt(linha.querySelector(".s-duracao").value, 10),
-            icone: linha.querySelector(".s-icone").value
+            icone: linha.querySelector(".s-icone").value,
+            retorno_dias: parseInt(linha.querySelector(".s-retorno").value || "0", 10)
           };
+          if (!(campos.retorno_dias >= 0 && campos.retorno_dias <= 180)) return alert("O retorno deve ser de 0 a 180 dias.");
           if (!campos.nome) return alert("Digite o nome do serviço.");
           if (!(campos.preco >= 0) || linha.querySelector(".s-preco").value === "") return alert("Digite o preço.");
           if (!(campos.duracao >= 5 && campos.duracao <= 240)) return alert("A duração deve ser entre 5 e 240 minutos.");
@@ -1058,8 +1217,18 @@
       $("cor-fundos").innerHTML = U.FUNDOS.map(([c, n]) => amostra(c, n, "fundo", c.toUpperCase() === corFundo.toUpperCase())).join("");
       $("cor-personalizada").value = corDestaque.toLowerCase();
       $("previa-nome").textContent = BB.nome;
-      U.aplicarTema($("cor-previa"), corDestaque, corFundo);
+      const tipoPrev = $("cfg-tipo").value || BB.tipo;
+      U.aplicarTema($("cor-previa"), corDestaque, corFundo, U.ehFeminino(tipoPrev));
       $("cor-previa").style.backgroundColor = corFundo;
+      // Prévia com dois serviços do próprio negócio
+      const vp = U.vocab(tipoPrev);
+      $("previa-icone").className = "fa-solid " + vp.icone;
+      [0, 1].forEach(i => {
+        const s = servicos[i];
+        if (!s) return;
+        $("previa-s" + (i + 1)).innerHTML = `<i class="fa-solid ${U.esc(s.icone)} text-amber-500 mr-1"></i>${U.esc(s.nome)}`;
+        $("previa-p" + (i + 1)).textContent = U.reais(s.preco);
+      });
       $("cor-aviso").classList.toggle("hidden", U.contraste(corDestaque, corFundo) >= 3);
     }
     document.addEventListener("click", e => {
@@ -1069,12 +1238,40 @@
       desenharCores();
     });
     $("cor-personalizada").addEventListener("input", e => { corDestaque = e.target.value.toUpperCase(); desenharCores(); });
-    $("cor-restaurar").addEventListener("click", () => { corDestaque = U.TEMA_PADRAO.destaque; corFundo = U.TEMA_PADRAO.fundo; desenharCores(); });
+    $("cor-restaurar").addEventListener("click", () => {
+      const pad = U.temaPadraoDe($("cfg-tipo").value || BB.tipo);
+      corDestaque = pad.destaque; corFundo = pad.fundo; desenharCores();
+    });
+    // Mudou o ramo: se as cores eram as do ramo antigo, passa para as do novo
+    let tipoAnterior = null;
+    $("cfg-tipo").addEventListener("change", () => {
+      const antes = U.temaPadraoDe(tipoAnterior), depois = U.temaPadraoDe($("cfg-tipo").value);
+      if (corDestaque.toUpperCase() === antes.destaque && corFundo.toUpperCase() === antes.fundo) { corDestaque = depois.destaque; corFundo = depois.fundo; }
+      tipoAnterior = $("cfg-tipo").value;
+      desenharCores();
+    });
+    function atualizarSinalDomicilio() {
+      const st = $("cfg-sinal-tipo").value;
+      $("cfg-sinal-valor-box").classList.toggle("hidden", st === "nenhum");
+      $("cfg-sinal-rotulo").textContent = st === "percentual" ? "Porcentagem do total (%)" : "Valor do sinal (R$)";
+      $("cfg-sinal-valor").max = st === "percentual" ? "100" : "";
+      $("cfg-taxa-box").classList.toggle("hidden", $("cfg-domicilio").value === "nao");
+    }
+    $("cfg-sinal-tipo").addEventListener("change", atualizarSinalDomicilio);
+    $("cfg-domicilio").addEventListener("change", atualizarSinalDomicilio);
 
     function preencherConfig() {
-      corDestaque = U.corValida(BB.cor_destaque) ? BB.cor_destaque : U.TEMA_PADRAO.destaque;
-      corFundo = U.corValida(BB.cor_fundo) ? BB.cor_fundo : U.TEMA_PADRAO.fundo;
+      $("cfg-tipo").innerHTML = U.TIPOS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+      $("cfg-tipo").value = BB.tipo || "barbearia"; tipoAnterior = $("cfg-tipo").value;
+      const pad = U.temaPadraoDe(BB.tipo);
+      corDestaque = U.corValida(BB.cor_destaque) ? BB.cor_destaque : pad.destaque;
+      corFundo = U.corValida(BB.cor_fundo) ? BB.cor_fundo : pad.fundo;
       desenharCores();
+      $("cfg-sinal-tipo").value = BB.sinal_tipo || "nenhum";
+      $("cfg-sinal-valor").value = Number(BB.sinal_valor || 0) || "";
+      $("cfg-domicilio").value = BB.domicilio || "nao";
+      $("cfg-taxa").value = Number(BB.taxa_domicilio || 0);
+      atualizarSinalDomicilio();
       $("cfg-endereco").value = BB.endereco || "";
       $("cfg-instagram").value = BB.instagram || "";
       $("cfg-fuso").innerHTML = U.FUSOS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
@@ -1154,9 +1351,9 @@
       if (!fone) { $("cfg-whats-erro").classList.remove("hidden"); return; }
       const s = servicos[0] || { nome: "Corte", preco: 40, duracao: 30 };
       const exemplo = U.mensagemConfirmacao($("cfg-msg").value.trim(), {
-        cliente: "Cliente Teste", servicos: [s], barbeiroNome: (barbeiros[0] || { nome: "Barbeiro" }).nome,
+        cliente: "Cliente Teste", servicos: [s], barbeiroNome: (barbeiros[0] || { nome: V.Prof }).nome,
         data: U.hoje(), hora: "10:00", total: s.preco
-      }, BB.nome);
+      }, BB.nome, $("cfg-tipo").value || BB.tipo, $("cfg-pix").value.trim());
       window.open("https://wa.me/55" + fone + "?text=" + encodeURIComponent(exemplo), "_blank", "noopener");
     });
 
@@ -1166,6 +1363,11 @@
       if (fone === null) { $("cfg-whats-erro").classList.remove("hidden"); $("cfg-whats").focus(); return; }
       const abre = $("cfg-abertura").value, fecha = $("cfg-fechamento").value;
       if (!abre || !fecha || fecha <= abre) return alert("O horário de fechamento precisa ser depois da abertura.");
+      const sinalTipo = $("cfg-sinal-tipo").value, sinalValor = Number($("cfg-sinal-valor").value || 0);
+      if (sinalTipo !== "nenhum" && !(sinalValor > 0)) return alert("Digite o valor do sinal ou escolha \"Não cobrar sinal\".");
+      if (sinalTipo === "percentual" && sinalValor > 100) return alert("A porcentagem do sinal vai até 100%.");
+      const taxa = Number($("cfg-taxa").value || 0);
+      if (!(taxa >= 0 && taxa <= 1000)) return alert("A taxa de domicílio vai de R$ 0 a R$ 1.000.");
       const temAlmoco = $("cfg-tem-almoco").checked;
       const ai = $("cfg-almoco-ini").value, af = $("cfg-almoco-fim").value;
       if (temAlmoco && (!ai || !af || af <= ai)) return alert("O fim do almoço precisa ser depois do início.");
@@ -1180,6 +1382,9 @@
         fuso: $("cfg-fuso").value,
         cor_destaque: corDestaque.toUpperCase(),
         cor_fundo: corFundo.toUpperCase(),
+        tipo: $("cfg-tipo").value,
+        sinal_tipo: sinalTipo, sinal_valor: sinalTipo === "nenhum" ? 0 : sinalValor,
+        domicilio: $("cfg-domicilio").value, taxa_domicilio: $("cfg-domicilio").value === "nao" ? 0 : taxa,
         qr_texto: $("cfg-qr-texto").value.trim(),
         pix_chave: $("cfg-pix").value.trim()
       };
@@ -1189,6 +1394,7 @@
         await Api.salvarBarbearia(BB.id, campos);
         Object.assign(BB, campos);
         qrPendente = null;
+        aplicarRamo(); await carregarCatalogo();
         $("cfg-ok").classList.remove("hidden");
         setTimeout(() => $("cfg-ok").classList.add("hidden"), 2500);
       } catch (err) { alert(err.message); }
@@ -1214,6 +1420,7 @@
         const antigo = BB[campo];
         await Api.salvarBarbearia(BB.id, { [campo]: url });
         BB[campo] = url; if (antigo) Api.apagarImagem(antigo);
+        if (campo === "logo_url") aplicarRamo();
         statusFoto("Foto salva!"); setTimeout(() => statusFoto(""), 2000);
       } catch (err) { statusFoto(""); alert(err.message || "Não consegui enviar a foto."); }
       mostrarFotosPerfil();
@@ -1272,9 +1479,16 @@
     // ================= AGENDAMENTO MANUAL =================
     const manServSel = new Set();
     function manDuracao() { return servicos.filter(s => manServSel.has(s.id)).reduce((t, s) => t + s.duracao, 0); }
-    function manTotal() { return servicos.filter(s => manServSel.has(s.id)).reduce((t, s) => t + Number(s.preco), 0); }
+    function manTotal() {
+      const taxa = $("man-domicilio").checked ? Number(BB.taxa_domicilio || 0) : 0;
+      return servicos.filter(s => manServSel.has(s.id)).reduce((t, s) => t + Number(s.preco), 0) + (manServSel.size ? taxa : 0);
+    }
+    $("man-domicilio").addEventListener("change", () => { $("man-endereco").classList.toggle("hidden", !$("man-domicilio").checked); resumoManual(); });
     $("btn-manual").addEventListener("click", () => {
-      if (!barbeiros.length || !servicos.length) return alert("Cadastre pelo menos um barbeiro e um serviço antes.");
+      if (!barbeiros.length || !servicos.length) return alert(`Cadastre pelo menos ${V.tipo === "barbearia" ? "um barbeiro" : "uma pessoa na equipe"} e um serviço antes.`);
+      $("man-local-box").classList.toggle("hidden", (BB.domicilio || "nao") === "nao");
+      $("man-domicilio").checked = BB.domicilio === "so";
+      $("man-endereco").value = ""; $("man-endereco").classList.toggle("hidden", !$("man-domicilio").checked);
       $("man-barbeiro").innerHTML = barbeiros.map(b => `<option value="${U.esc(b.id)}">${U.esc(b.nome)}${b.ativo ? "" : " (inativo)"}</option>`).join("");
       if (elBarber.value) $("man-barbeiro").value = elBarber.value;
       manServSel.clear();
@@ -1329,7 +1543,8 @@
       $("man-btn").disabled = true;
       try {
         await Api.criarManual({ barbeariaId: BB.id, barbeiroId: $("man-barbeiro").value, servicosIds: [...manServSel],
-          data: $("man-data").value, hora: $("man-hora").value, cliente: $("man-cliente").value.trim(), telefone: $("man-fone").value.trim() });
+          data: $("man-data").value, hora: $("man-hora").value, cliente: $("man-cliente").value.trim(), telefone: $("man-fone").value.trim(),
+          local: $("man-domicilio").checked ? "domicilio" : "espaco", endereco: $("man-endereco").value.trim() });
         fecharModal("manual-modal");
         elDate.value = $("man-data").value; await render();
       } catch (err) { erro(err.message); }
@@ -1337,7 +1552,7 @@
     });
 
     // ================= BLOQUEIOS =================
-    const nomeBarbeiro = id => id ? ((barbeiros.find(b => b.id === id) || {}).nome || "Barbeiro removido") : "Todos";
+    const nomeBarbeiro = id => id ? ((barbeiros.find(b => b.id === id) || {}).nome || `${V.Prof} removido`) : "Todos";
     function textoBloqueio(k) {
       const dias = k.data_inicio === k.data_fim ? U.dataBR(k.data_inicio) : `${U.dataBR(k.data_inicio)} a ${U.dataBR(k.data_fim)}`;
       const horas = k.hora_inicio ? `${String(k.hora_inicio).slice(0, 5)} às ${String(k.hora_fim).slice(0, 5)}` : "dia inteiro";
@@ -1363,7 +1578,7 @@
         </div>`; }).join("") : `<p class="text-sm text-slate-500">Nenhum bloqueio marcado.</p>`;
     }
     $("btn-bloqueio").addEventListener("click", () => {
-      $("blq-barbeiro").innerHTML = `<option value="">Todos os barbeiros (barbearia fechada)</option>` + barbeiros.map(b => `<option value="${U.esc(b.id)}">${U.esc(b.nome)}</option>`).join("");
+      $("blq-barbeiro").innerHTML = `<option value="">Todos os ${V.profs} (${V.local} fechad${V.oLocal.startsWith("a ") ? "a" : "o"})</option>` + barbeiros.map(b => `<option value="${U.esc(b.id)}">${U.esc(b.nome)}</option>`).join("");
       $("blq-barbeiro").value = elBarber.value || "";
       $("blq-ini").value = elDate.value || U.hojeEm(BB.fuso); $("blq-fim").value = $("blq-ini").value;
       $("blq-dia-todo").checked = true; $("blq-horas").classList.add("hidden"); $("blq-motivo").value = "";
@@ -1457,7 +1672,7 @@
       $("rel-tabela").innerHTML =
         tab("Por semana", ["Semana", "Atendimentos", "Faturamento"], semanas.map(w => linha([`${U.dataBR(w.ini).slice(0, 5)} a ${U.dataBR(w.fim).slice(0, 5)}`, w.qtd, U.reais(w.valor)]))) +
         tab("Por serviço", ["Serviço", "Vendidos", "Valor"], porServico.map(([n, v]) => linha([U.esc(n), v.qtd, U.reais(v.valor)]))) +
-        tab("Por barbeiro", ["Barbeiro", "Atendimentos", "Faturamento"], porBarbeiro.map(([n, v]) => linha([U.esc(n), v.qtd, U.reais(v.valor)])));
+        tab("Por " + V.prof, [V.Prof, "Atendimentos", "Faturamento"], porBarbeiro.map(([n, v]) => linha([U.esc(n), v.qtd, U.reais(v.valor)])));
     }
     // Barras verticais simples: uma série, valor em cima de cada barra, dica ao passar o mouse
     function graficoSemanas(semanas) {
@@ -1474,8 +1689,8 @@
         const rotCurto = estreito ? `${U.dataBR(w.ini).slice(0, 2)}–${U.dataBR(w.fim).slice(0, 2)}` : rot;
         return `<g><title>${rot}: ${U.reais(w.valor)} em ${w.qtd} atendimento(s)</title>
           <rect x="${x - 6}" y="${topo - 10}" width="${larg + 12}" height="${base - topo + 40}" fill="transparent"/>
-          <path d="M${x} ${base} V${y + 4} Q${x} ${y} ${x + 4} ${y} H${x + larg - 4} Q${x + larg} ${y} ${x + larg} ${y + 4} V${base} Z" fill="#F59E0B"/>
-          ${w.valor ? `<text x="${x + larg / 2}" y="${y - 8}" text-anchor="middle" font-size="12" fill="#E2E8F0">${U.reais(w.valor).replace(",00", "")}</text>` : ""}
+          <path d="M${x} ${base} V${y + 4} Q${x} ${y} ${x + 4} ${y} H${x + larg - 4} Q${x + larg} ${y} ${x + larg} ${y + 4} V${base} Z" style="fill: var(--t-acc, #F59E0B)"/>
+          ${w.valor ? `<text x="${x + larg / 2}" y="${y - 8}" text-anchor="middle" font-size="12" style="fill: var(--t-txt, #E2E8F0)">${U.reais(w.valor).replace(",00", "")}</text>` : ""}
           <text x="${x + larg / 2}" y="${base + 20}" text-anchor="middle" font-size="11" fill="#94A3B8">${rotCurto}</text></g>`;
       }).join("");
       return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Faturamento por semana">

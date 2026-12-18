@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0F172A">
-  <title>Agendamento - Barbearia</title>
-  <meta name="description" content="Agende seu horário na barbearia pelo celular, em poucos toques.">
+  <title>Agendamento online</title>
+  <meta name="description" content="Agende seu horário pelo celular, em poucos toques: barbearia, manicure, sobrancelha, cílios, salão e estética.">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -29,7 +29,7 @@
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div id="head-logo" class="w-10 h-10 shrink-0 rounded-full gold-gradient flex items-center justify-center text-slate-950 font-bold text-lg overflow-hidden">
-          <i class="fa-solid fa-scissors"></i>
+          <i class="fa-solid fa-calendar-check"></i>
         </div>
         <div class="min-w-0">
           <h1 class="font-bold text-base sm:text-lg tracking-wide text-white truncate" id="shop-name">Carregando...</h1>
@@ -37,7 +37,7 @@
         </div>
       </div>
       <a href="admin.html" class="text-xs text-slate-400 hover:text-amber-500 transition whitespace-nowrap">
-        <i class="fa-solid fa-lock mr-1"></i><span class="hidden sm:inline">Área do Barbeiro</span><span class="sm:hidden">Barbeiro</span>
+        <i class="fa-solid fa-lock mr-1"></i><span class="hidden sm:inline" data-vt="Área do {prof}">Área do profissional</span><span class="sm:hidden">Entrar</span>
       </a>
     </div>
   </header>
@@ -46,11 +46,11 @@
   <div id="landing" class="hidden">
     <section class="max-w-5xl mx-auto px-4 pt-12 sm:pt-16 grid md:grid-cols-2 gap-10 items-center">
       <div class="space-y-5 text-center md:text-left">
-        <span class="inline-block text-xs font-semibold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-full px-3 py-1">Agenda online para barbearias</span>
-        <h2 class="text-3xl sm:text-5xl font-bold leading-tight"><span id="landing-nome"></span>: seus clientes agendam sozinhos, você só corta.</h2>
-        <p class="text-slate-300">Um link com a cara da sua barbearia, onde o cliente escolhe o barbeiro, o serviço e o horário pelo celular. Você acompanha a agenda e o caixa em um painel simples.</p>
+        <span class="inline-block text-xs font-semibold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-full px-3 py-1">Agenda online para beleza e bem-estar</span>
+        <h2 class="text-3xl sm:text-5xl font-bold leading-tight"><span id="landing-nome"></span>: seus clientes agendam sozinhos, você só atende.</h2>
+        <p class="text-slate-300">Um link com a cara do seu negócio, onde o cliente escolhe o profissional, o serviço e o horário pelo celular. Para barbearias, manicures, design de sobrancelhas, cílios, salões e estética. Você acompanha a agenda e o caixa em um painel simples.</p>
         <div class="flex flex-col sm:flex-row gap-3 justify-center md:justify-start">
-          <a href="admin.html#criar" class="gold-gradient text-slate-950 font-bold px-6 py-3 rounded-lg text-center">Cadastrar minha barbearia</a>
+          <a href="admin.html#criar" class="gold-gradient text-slate-950 font-bold px-6 py-3 rounded-lg text-center">Cadastrar meu negócio</a>
           <a href="index.html?b=demo" class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-6 py-3 rounded-lg text-center"><i class="fa-regular fa-circle-play mr-1"></i> Ver demonstração</a>
         </div>
         <p class="text-xs text-slate-500">Já tem conta? <a href="admin.html" class="text-amber-400 hover:underline">Entrar no painel</a></p>
@@ -59,11 +59,11 @@
       <!-- Telas ilustradas: celular do cliente + painel -->
       <div class="relative h-[420px] sm:h-[460px]" aria-label="Exemplo das telas do sistema" role="img">
         <div class="absolute right-0 top-6 w-[88%] card-dark rounded-xl p-3 shadow-2xl hidden sm:block">
-          <div class="flex items-center gap-2 mb-3"><span class="w-2.5 h-2.5 rounded-full bg-rose-500/70"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-500/70"></span><span class="w-2.5 h-2.5 rounded-full bg-emerald-500/70"></span><span class="text-[10px] text-slate-500 ml-2">Painel do barbeiro</span></div>
+          <div class="flex items-center gap-2 mb-3"><span class="w-2.5 h-2.5 rounded-full bg-rose-500/70"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-500/70"></span><span class="w-2.5 h-2.5 rounded-full bg-emerald-500/70"></span><span class="text-[10px] text-slate-500 ml-2">Painel do profissional</span></div>
           <div class="grid grid-cols-3 gap-2 mb-3">
             <div class="rounded-lg bg-slate-900 p-2 border-l-2 border-emerald-500"><p class="text-[9px] text-slate-400">Faturamento</p><p class="text-sm font-bold text-emerald-400">R$ 680</p></div>
             <div class="rounded-lg bg-slate-900 p-2 border-l-2 border-amber-500"><p class="text-[9px] text-slate-400">A receber</p><p class="text-sm font-bold text-amber-400">R$ 245</p></div>
-            <div class="rounded-lg bg-slate-900 p-2 border-l-2 border-blue-500"><p class="text-[9px] text-slate-400">Cortes</p><p class="text-sm font-bold">14</p></div>
+            <div class="rounded-lg bg-slate-900 p-2 border-l-2 border-blue-500"><p class="text-[9px] text-slate-400">Atendimentos</p><p class="text-sm font-bold">14</p></div>
           </div>
           <div class="space-y-1.5">
             <div class="rounded-lg bg-slate-900 px-2 py-1.5 flex items-center gap-2 text-[11px]"><b class="w-10">09:00</b><span class="flex-1">Marcos · Corte</span><span class="text-emerald-400">Pix</span></div>
@@ -95,15 +95,32 @@
       </div>
     </section>
 
+    <!-- Para quem é: um cartão por ramo, com demonstração -->
     <section class="max-w-5xl mx-auto px-4 pt-16">
-      <h3 class="text-center text-2xl font-bold mb-8">Tudo o que a barbearia precisa para agendar online</h3>
+      <h3 class="text-center text-2xl font-bold mb-2">Feito para quem trabalha com hora marcada</h3>
+      <p class="text-center text-sm text-slate-400 mb-8">Cada ramo tem as próprias palavras, serviços de exemplo e visual. Toque para ver uma demonstração.</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="ramos">
+        <a href="index.html?b=demo" class="ramo card-dark rounded-xl p-4 flex items-center gap-3 hover:border-amber-500 transition"><span class="w-11 h-11 shrink-0 rounded-full bg-slate-800 flex items-center justify-center text-amber-500"><i class="fa-solid fa-scissors"></i></span><span><b class="block text-sm">Barbearia</b><span class="text-xs text-slate-400">Ver demonstração</span></span></a>
+        <a href="index.html?b=demo-manicure" class="ramo card-dark rounded-xl p-4 flex items-center gap-3 hover:border-amber-500 transition"><span class="w-11 h-11 shrink-0 rounded-full flex items-center justify-center" style="background:#FCE7EC;color:#C2697A"><i class="fa-solid fa-hand-sparkles"></i></span><span><b class="block text-sm">Manicure e pedicure</b><span class="text-xs text-slate-400">Ver demonstração</span></span></a>
+        <a href="index.html?b=demo-sobrancelha" class="ramo card-dark rounded-xl p-4 flex items-center gap-3 hover:border-amber-500 transition"><span class="w-11 h-11 shrink-0 rounded-full flex items-center justify-center" style="background:#FCE7EC;color:#B5607A"><i class="fa-solid fa-eye"></i></span><span><b class="block text-sm">Design de sobrancelhas</b><span class="text-xs text-slate-400">Ver demonstração</span></span></a>
+        <div class="card-dark rounded-xl p-4 flex items-center gap-3"><span class="w-11 h-11 shrink-0 rounded-full flex items-center justify-center" style="background:#FCE7EC;color:#C2697A"><i class="fa-solid fa-feather"></i></span><span><b class="block text-sm">Extensão de cílios</b><span class="text-xs text-slate-400">Manutenção e retorno</span></span></div>
+        <div class="card-dark rounded-xl p-4 flex items-center gap-3"><span class="w-11 h-11 shrink-0 rounded-full flex items-center justify-center" style="background:#FCE7EC;color:#C2697A"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span><b class="block text-sm">Salão de beleza</b><span class="text-xs text-slate-400">Vários profissionais</span></span></div>
+        <div class="card-dark rounded-xl p-4 flex items-center gap-3"><span class="w-11 h-11 shrink-0 rounded-full flex items-center justify-center" style="background:#FCE7EC;color:#C2697A"><i class="fa-solid fa-spa"></i></span><span><b class="block text-sm">Estética</b><span class="text-xs text-slate-400">Sessões e pacotes</span></span></div>
+      </div>
+    </section>
+
+    <section class="max-w-5xl mx-auto px-4 pt-16">
+      <h3 class="text-center text-2xl font-bold mb-8">Tudo o que o seu negócio precisa para agendar online</h3>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-solid fa-link text-amber-500 text-xl"></i><p class="font-semibold">Link próprio</p><p class="text-sm text-slate-400">Divulgue no Instagram, no WhatsApp e na bio. Com logo, capa, fotos e as cores da sua marca.</p></div>
-        <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-regular fa-calendar-check text-amber-500 text-xl"></i><p class="font-semibold">Agenda sem conflito</p><p class="text-sm text-slate-400">O cliente só vê horários livres de cada barbeiro. Folgas e feriados você bloqueia em segundos.</p></div>
+        <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-regular fa-calendar-check text-amber-500 text-xl"></i><p class="font-semibold">Agenda sem conflito</p><p class="text-sm text-slate-400">O cliente só vê horários livres de cada profissional. Folgas e feriados você bloqueia em segundos.</p></div>
         <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-brands fa-whatsapp text-amber-500 text-xl"></i><p class="font-semibold">Confirmação pelo WhatsApp</p><p class="text-sm text-slate-400">Mensagem pronta com um toque, e o cliente ainda pode cancelar ou remarcar sozinho.</p></div>
         <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-solid fa-cash-register text-amber-500 text-xl"></i><p class="font-semibold">Caixa do dia</p><p class="text-sm text-slate-400">Faturamento por Dinheiro, Pix e Cartão, com QR Code do Pix na confirmação.</p></div>
         <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-solid fa-chart-column text-amber-500 text-xl"></i><p class="font-semibold">Relatório do mês</p><p class="text-sm text-slate-400">Faturamento por semana, serviços mais vendidos e quem mais atendeu.</p></div>
         <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-solid fa-mobile-screen text-amber-500 text-xl"></i><p class="font-semibold">Nada para instalar</p><p class="text-sm text-slate-400">Funciona no navegador do celular e do computador, para você e para o cliente.</p></div>
+        <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-solid fa-shield-heart text-amber-500 text-xl"></i><p class="font-semibold">Sinal via Pix</p><p class="text-sm text-slate-400">Peça um valor fixo ou uma porcentagem para garantir o horário e diminua as faltas.</p></div>
+        <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-solid fa-rotate text-amber-500 text-xl"></i><p class="font-semibold">Lembrete de retorno</p><p class="text-sm text-slate-400">Sobrancelha, gel, cílios: o painel avisa quem está na hora da manutenção.</p></div>
+        <div class="card-dark rounded-xl p-5 space-y-2"><i class="fa-solid fa-house-chimney text-amber-500 text-xl"></i><p class="font-semibold">Atendimento a domicílio</p><p class="text-sm text-slate-400">O cliente escolhe onde quer ser atendido e informa o endereço, com taxa se você quiser.</p></div>
       </div>
     </section>
 
@@ -117,11 +134,12 @@
       </div>
       <div class="space-y-3">
         <h3 class="text-xl font-bold mb-2">Perguntas frequentes</h3>
-        <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Preciso instalar algum aplicativo?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Não. Tudo funciona no navegador do celular ou do computador. O cliente só abre o link da sua barbearia.</p></details>
+        <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Preciso instalar algum aplicativo?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Não. Tudo funciona no navegador do celular ou do computador. O cliente só abre o link do seu negócio.</p></details>
         <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Como o cliente paga?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Do jeito que você já recebe. Se quiser, o cliente vê o QR Code e a chave Pix logo depois de agendar. No painel você marca se foi Dinheiro, Pix ou Cartão.</p></details>
         <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">E se o cliente precisar cancelar?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Ele recebe um link para cancelar ou remarcar sozinho. O horário volta a ficar livre na hora.</p></details>
-        <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Funciona com vários barbeiros?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Sim. Cada barbeiro tem a própria agenda, com foto, e você controla folgas e bloqueios de cada um.</p></details>
-        <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Quanto tempo leva para começar?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Poucos minutos: crie a conta, cadastre a barbearia e, depois da aprovação, ajuste serviços, preços e horários.</p></details>
+        <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Serve para manicure, sobrancelha, cílios e salão?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Sim. No cadastro você escolhe o ramo e o sistema já vem com os serviços, as palavras e o visual certos. Tudo pode ser ajustado depois.</p></details>
+        <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Trabalho sozinha. Funciona para mim?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Funciona. Com uma profissional só, o cliente nem vê a etapa de escolher quem atende. Com uma equipe, cada pessoa tem a própria agenda.</p></details>
+        <details class="card-dark rounded-xl p-4"><summary class="flex justify-between gap-3 font-medium">Quanto tempo leva para começar?<i class="fa-solid fa-chevron-down seta text-slate-500 transition"></i></summary><p class="text-sm text-slate-400 mt-2">Poucos minutos: crie a conta, cadastre o seu negócio e, depois da aprovação, ajuste serviços, preços e horários.</p></details>
       </div>
     </section>
 
@@ -131,7 +149,7 @@
     </section>
 
     <footer class="max-w-5xl mx-auto px-4 pt-16 pb-6 text-center text-sm text-slate-500 space-y-1">
-      <p>É cliente e quer agendar? Use o link que a sua barbearia enviou.</p>
+      <p>É cliente e quer agendar? Use o link que o estabelecimento enviou.</p>
       <p>© <span id="ano"></span> <span id="rodape-nome"></span></p>
     </footer>
   </div>
@@ -155,13 +173,14 @@
         <span id="ma-status" class="inline-block text-xs px-2 py-1 rounded-full"></span>
       </div>
       <div id="ma-detalhes" class="text-sm text-slate-300 space-y-1 text-center"></div>
+      <div id="ma-sinal" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 space-y-2 text-sm"></div>
       <p id="ma-msg" class="hidden text-sm text-center"></p>
       <div id="ma-acoes" class="space-y-2">
         <button id="ma-remarcar" class="w-full gold-gradient text-slate-950 font-bold py-3 rounded-lg"><i class="fa-regular fa-calendar mr-1"></i> Remarcar</button>
         <button id="ma-cancelar" class="w-full bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white py-3 rounded-lg transition"><i class="fa-solid fa-xmark mr-1"></i> Cancelar agendamento</button>
       </div>
       <a id="ma-site" class="block text-center text-sm text-amber-400 hover:underline">Agendar outro horário</a>
-      <a id="ma-whats" target="_blank" rel="noopener" class="hidden block text-center text-sm text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>Falar com a barbearia</a>
+      <a id="ma-whats" target="_blank" rel="noopener" class="hidden block text-center text-sm text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i><span data-vt="Falar com {oLocal}">Falar com o estabelecimento</span></a>
     </div>
   </section>
 
@@ -175,7 +194,7 @@
       </div>
       <div class="px-4 -mt-12 relative flex items-end gap-4">
         <div id="perfil-logo" class="w-24 h-24 shrink-0 rounded-full gold-gradient border-4 flex items-center justify-center text-3xl text-slate-950 overflow-hidden" style="border-color: var(--t-bg, #0F172A)">
-          <i class="fa-solid fa-scissors"></i>
+          <i class="fa-solid fa-calendar-check"></i>
         </div>
         <div class="pb-1 min-w-0">
           <h2 id="perfil-nome" class="text-2xl font-bold leading-tight"></h2>
@@ -190,19 +209,26 @@
     </section>
 
     <main class="max-w-3xl mx-auto px-4 pt-8 space-y-8">
-      <!-- Passo 1 -->
-      <section>
-        <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3">1. Escolha o Profissional</h2>
+      <!-- Os números dos passos são colocados pelo script (o passo do profissional some quando só há um) -->
+      <section id="passo-prof">
+        <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3" data-rotulo="Escolha o profissional">1. Escolha o profissional</h2>
         <div id="barbers-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       </section>
-      <!-- Passo 2 -->
       <section>
-        <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3">2. Selecione os Serviços</h2>
+        <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3" data-rotulo="Selecione os serviços">2. Selecione os serviços</h2>
         <div id="services-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </section>
-      <!-- Passo 3 -->
+      <!-- Onde: no espaço ou a domicílio (só aparece se o negócio atende em casa) -->
+      <section id="passo-local" class="hidden card-dark rounded-xl p-5 space-y-3">
+        <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold" data-rotulo="Onde vai ser o atendimento?">Onde vai ser o atendimento?</h2>
+        <div id="local-opcoes" class="grid grid-cols-2 gap-2"></div>
+        <div id="local-endereco" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1" for="client-address">Seu endereço (rua, número, bairro e complemento)</label>
+          <input type="text" id="client-address" maxlength="200" autocomplete="street-address" placeholder="Rua das Flores, 120 - apto 31 - Centro" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+        </div>
+      </section>
       <section class="card-dark rounded-xl p-5 space-y-4">
-        <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">3. Dia e Horário</h2>
+        <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold" data-rotulo="Dia e horário">3. Dia e horário</h2>
         <div>
           <div id="dias" class="flex gap-2 overflow-x-auto rolagem -mx-1 px-1 pb-1" role="listbox" aria-label="Dia do atendimento"></div>
           <div class="mt-2 flex items-center gap-2 text-xs text-slate-400">
@@ -218,7 +244,7 @@
       </section>
       <!-- Passo 4 -->
       <section class="card-dark rounded-xl p-5 space-y-4">
-        <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">4. Seus Dados</h2>
+        <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold" data-rotulo="Seus dados">4. Seus dados</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1" for="client-name">Nome</label>
@@ -234,6 +260,7 @@
         <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
           <input type="checkbox" id="lembrar" class="accent-amber-500" checked> Lembrar meus dados neste aparelho
         </label>
+        <p id="sinal-info" class="hidden text-xs rounded-lg border border-amber-500/40 bg-amber-500/10 text-slate-300 px-3 py-2"></p>
       </section>
 
       <!-- Galeria -->
@@ -259,7 +286,7 @@
 
   <!-- Foto ampliada da galeria -->
   <div id="lightbox" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" role="dialog" aria-label="Foto ampliada">
-    <img id="lightbox-img" alt="Trabalho da barbearia" class="max-w-full max-h-full rounded-lg">
+    <img id="lightbox-img" alt="Foto de um trabalho" class="max-w-full max-h-full rounded-lg">
     <button id="lightbox-fechar" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-800 text-white" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
   </div>
 
@@ -286,6 +313,7 @@
       </div>
 
       <div id="modal-qr" class="hidden border-t border-slate-700 pt-4 space-y-3">
+        <div id="modal-sinal" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-left"></div>
         <p id="modal-qr-text" class="text-sm font-semibold text-amber-400"></p>
         <img id="modal-qr-img" alt="QR Code" class="mx-auto w-56 h-56 object-contain bg-white rounded-lg p-2">
         <div id="modal-pix" class="hidden">
@@ -298,7 +326,7 @@
       </div>
 
       <a id="modal-whats" target="_blank" rel="noopener" class="hidden block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-lg transition">
-        <i class="fa-brands fa-whatsapp mr-1"></i> Avisar a barbearia no WhatsApp
+        <i class="fa-brands fa-whatsapp mr-1"></i> <span id="modal-whats-txt">Avisar no WhatsApp</span>
       </a>
       <button id="modal-close" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-3 rounded-lg transition">Fechar</button>
     </div>
@@ -307,11 +335,12 @@
   <script>
     const U = window.Util;
     const $ = id => document.getElementById(id);
-    let B = null;                 // barbearia aberta
+    let B = null;                 // negócio aberto (barbearia, estúdio, salão...)
+    let V = U.vocab("barbearia"); // palavras do ramo
     let HOJE = U.hoje();          // "hoje" no fuso da barbearia
     const carregouEm = Date.now();
 
-    const estado = { barbeiro: null, servicos: [], data: null, hora: null, salvando: false, sugestaoFeita: false };
+    const estado = { barbeiro: null, servicos: [], data: null, hora: null, salvando: false, sugestaoFeita: false, local: "espaco" };
     const cacheOcupados = {};
     let pedidoAtual = 0;
 
@@ -347,17 +376,28 @@
 
       try { B = await Api.barbeariaPublica(slug); }
       catch (err) { return indisponivel("Não foi possível carregar", err.message, "fa-wifi", true); }
-      if (!B) return indisponivel("Barbearia não encontrada", "Confira se o link está certinho ou peça um novo para a barbearia.", "fa-store-slash");
-      if (B.status !== "ativa") return indisponivel("Agendamento indisponível", "Esta barbearia não está recebendo agendamentos online no momento. Entre em contato direto com ela.", "fa-calendar-xmark");
+      if (!B) return indisponivel("Página não encontrada", "Confira se o link está certinho ou peça um novo para o estabelecimento.", "fa-store-slash");
+      V = U.vocab(B.tipo);
+      if (B.status !== "ativa") return indisponivel("Agendamento indisponível", `${V.EsteLocal} não está recebendo agendamentos online no momento. Entre em contato direto.`, "fa-calendar-xmark");
 
       HOJE = U.hojeEm(B.fuso);
       document.title = "Agendamento - " + B.nome;
-      if ((B.corDestaque && B.corDestaque !== U.TEMA_PADRAO.destaque) || (B.corFundo && B.corFundo !== U.TEMA_PADRAO.fundo)) {
-        U.aplicarTema(document.body, B.corDestaque, B.corFundo);
+      const pad = U.temaPadraoDe(B.tipo);
+      // Ramos de beleza sempre usam o tema (serifa); os demais só se as cores mudaram do dourado padrão
+      if (V.feminino || B.corDestaque !== U.TEMA_PADRAO.destaque || B.corFundo !== U.TEMA_PADRAO.fundo) {
+        U.temaDoNegocio(document.body, B);
       }
-      document.querySelector('meta[name="theme-color"]').content = B.corFundo || U.TEMA_PADRAO.fundo;
+      document.querySelector('meta[name="theme-color"]').content = B.corFundo || pad.fundo;
+      U.aplicarVocab(document, V);
       montarPerfil();
-      if (B.barbeiros.length === 1) estado.barbeiro = B.barbeiros[0];
+      // Profissional autônomo: com uma pessoa só, o passo de escolher some
+      if (B.barbeiros.length === 1) { estado.barbeiro = B.barbeiros[0]; $("passo-prof").classList.add("hidden"); }
+      montarLocal();
+      numerarPassos();
+      if (Number(B.sinalValor) > 0 && B.sinalTipo !== "nenhum") {
+        $("sinal-info").innerHTML = `<i class="fa-solid fa-shield-heart text-amber-500 mr-1"></i> Para garantir o horário, ${V.oLocal} pede um sinal de <b>${B.sinalTipo === "percentual" ? U.esc(String(Number(B.sinalValor))) + "% do total" : U.reais(B.sinalValor)}</b> via Pix, descontado no dia.`;
+        $("sinal-info").classList.remove("hidden");
+      }
       estado.data = HOJE;
       elDate.min = HOJE; elDate.max = U.somarDias(HOJE, 120);
       lembrarDados();
@@ -373,7 +413,7 @@
       $("landing-nome").textContent = P.nome;
       $("rodape-nome").textContent = P.nome;
       $("ano").textContent = new Date().getFullYear();
-      document.title = P.nome + " · Agenda online para barbearias";
+      document.title = P.nome + " · Agenda online para barbearias, manicures, sobrancelhas e salões";
       const plano = P.plano || {};
       $("plano-titulo").textContent = plano.titulo || "";
       $("plano-detalhe").textContent = plano.detalhe || "";
@@ -396,6 +436,14 @@
       try { a = await Api.consultar(codigo); }
       catch (err) { return indisponivel("Não foi possível carregar", err.message, "fa-wifi", true); }
       if (!a) return indisponivel("Agendamento não encontrado", "Confira se o link está completo.", "fa-calendar-xmark");
+      V = U.vocab(a.tipo);
+      const padMA = U.temaPadraoDe(a.tipo);
+      if (V.feminino || a.corDestaque !== U.TEMA_PADRAO.destaque || a.corFundo !== U.TEMA_PADRAO.fundo) {
+        U.temaDoNegocio(document.body, { tipo: a.tipo, corDestaque: a.corDestaque || padMA.destaque, corFundo: a.corFundo || padMA.fundo });
+      }
+      U.aplicarVocab(document, V);
+      if (a.logo) imgRedonda($("head-logo"), a.logo, "Logo");
+      else $("head-logo").innerHTML = `<i class="fa-solid ${V.icone}"></i>`;
       $("shop-name").textContent = a.barbearia;
       document.title = "Meu agendamento - " + a.barbearia;
       $("ma-barbearia").textContent = a.barbearia;
@@ -405,11 +453,21 @@
         <p><b>${U.esc(a.cliente)}</b>, ${U.esc(a.servicos.map(s => s.nome).join(" + "))} com ${U.esc(a.barbeiroNome)}</p>
         <p class="text-lg text-white font-semibold">${U.DIAS[U.diaSemana(a.data)]}, ${U.dataBR(a.data)} às ${a.hora}</p>
         <p class="text-amber-400 font-bold">${U.reais(a.total)}</p>
-        ${a.endereco ? `<p class="text-xs text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>${U.esc(a.endereco)}</p>` : ""}`;
+        ${a.local === "domicilio" ? `<p class="text-xs text-slate-400"><i class="fa-solid fa-house-chimney mr-1"></i>Atendimento a domicílio: ${U.esc(a.enderecoCliente)}</p>`
+          : a.endereco ? `<p class="text-xs text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>${U.esc(a.endereco)}</p>` : ""}`;
+      // Sinal ainda não pago: mostra o valor e o Pix
+      if (Number(a.sinal) > 0 && !a.sinalPago && a.status === "pendente") {
+        $("ma-sinal").innerHTML = `
+          <p><i class="fa-solid fa-shield-heart text-amber-500 mr-1"></i> Sinal para garantir o horário: <b>${U.reais(a.sinal)}</b></p>
+          <p class="text-xs text-slate-400">Pague pelo Pix e envie o comprovante pelo WhatsApp. O valor é descontado no dia.</p>
+          ${a.qrImagem ? `<img src="${U.esc(a.qrImagem)}" alt="QR Code do Pix" class="mx-auto w-44 h-44 object-contain bg-white rounded-lg p-2">` : ""}
+          ${a.pixChave ? `<p class="text-xs break-all">Chave Pix: <b>${U.esc(a.pixChave)}</b></p>` : ""}`;
+        $("ma-sinal").classList.remove("hidden");
+      }
       $("ma-site").href = "index.html?b=" + encodeURIComponent(a.slug);
       if (a.whatsapp) { $("ma-whats").href = "https://wa.me/" + U.foneWhats(a.whatsapp); $("ma-whats").classList.remove("hidden"); }
       $("ma-acoes").classList.toggle("hidden", !a.podeCancelar);
-      if (!a.podeCancelar && a.status === "pendente") msgMA("Este horário já passou. Para mudanças, fale com a barbearia.", false);
+      if (!a.podeCancelar && a.status === "pendente") msgMA(`Este horário já passou. Para mudanças, fale com ${V.oLocal}.`, false);
 
       async function cancelar(depois) {
         try { await Api.cancelarPeloCliente(codigo); }
@@ -435,8 +493,10 @@
       $("shop-name").textContent = B.nome;
       $("perfil-nome").textContent = B.nome;
       $("perfil-cidade").textContent = B.cidade || "";
-      if (B.logo) { imgRedonda($("head-logo"), B.logo, "Logo"); imgRedonda($("perfil-logo"), B.logo, "Logo da " + B.nome); }
-      if (B.capa) { $("capa-img").src = B.capa; $("capa-img").alt = "Foto da " + B.nome; $("capa-img").classList.remove("hidden"); }
+      if (B.logo) { imgRedonda($("head-logo"), B.logo, "Logo"); imgRedonda($("perfil-logo"), B.logo, "Logo de " + B.nome); }
+      else { $("head-logo").innerHTML = `<i class="fa-solid ${V.icone}"></i>`; $("perfil-logo").innerHTML = `<i class="fa-solid ${V.icone}"></i>`; }
+      if (B.capa) { $("capa-img").src = B.capa; $("capa-img").alt = "Foto de " + B.nome; $("capa-img").classList.remove("hidden"); }
+      else if (U.fundoClaro(B.corFundo)) { $("capa").style.background = "linear-gradient(135deg, color-mix(in srgb, var(--t-acc) 35%, #fff), color-mix(in srgb, var(--t-acc) 12%, var(--t-bg)))"; }
       else { $("capa").style.background = "linear-gradient(135deg, color-mix(in srgb, var(--t-acc, #F59E0B) 55%, #000), var(--t-bg, #0F172A))"; }
       $("perfil-horario").querySelector("span").textContent = U.horarioPorExtenso(B);
       if (B.endereco) { $("perfil-endereco").querySelector("span").textContent = B.endereco; $("perfil-endereco").classList.remove("hidden"); }
@@ -470,18 +530,53 @@
     function lembrarDados() {
       try {
         const d = JSON.parse(localStorage.getItem(CHAVE_CLIENTE) || "null");
-        if (d) { elName.value = d.nome || ""; elPhone.value = U.formatarFone(d.telefone || ""); }
+        if (d) { elName.value = d.nome || ""; elPhone.value = U.formatarFone(d.telefone || ""); $("client-address").value = d.endereco || ""; }
       } catch (e) {}
     }
     function guardarDados() {
       try {
-        if ($("lembrar").checked) localStorage.setItem(CHAVE_CLIENTE, JSON.stringify({ nome: elName.value.trim(), telefone: elPhone.value.replace(/\D/g, "") }));
+        if ($("lembrar").checked) localStorage.setItem(CHAVE_CLIENTE, JSON.stringify({ nome: elName.value.trim(), telefone: elPhone.value.replace(/\D/g, ""), endereco: $("client-address").value.trim() }));
         else localStorage.removeItem(CHAVE_CLIENTE);
       } catch (e) {}
     }
 
     function duracaoTotal() { return estado.servicos.reduce((s, sv) => s + sv.duracao, 0); }
-    function precoTotal() { return estado.servicos.reduce((s, sv) => s + Number(sv.preco), 0); }
+    function taxaLocal() { return estado.local === "domicilio" ? Number(B.taxaDomicilio || 0) : 0; }
+    function precoTotal() { return estado.servicos.reduce((s, sv) => s + Number(sv.preco), 0) + (estado.servicos.length ? taxaLocal() : 0); }
+
+    // ================= PASSOS (numeração) E LOCAL DO ATENDIMENTO =================
+    function numerarPassos() {
+      let n = 0;
+      document.querySelectorAll("h2.passo").forEach(h => {
+        const sec = h.closest("section");
+        if (sec.classList.contains("hidden")) return;
+        h.textContent = `${++n}. ${h.dataset.rotulo}`;
+      });
+    }
+    function montarLocal() {
+      const modo = B.domicilio || "nao";
+      if (modo === "nao") { estado.local = "espaco"; return; }
+      estado.local = modo === "so" ? "domicilio" : estado.local;
+      const taxa = Number(B.taxaDomicilio || 0);
+      const opc = modo === "so"
+        ? [["domicilio", "fa-house-chimney", "A domicílio", taxa ? "+ " + U.reais(taxa) : "Sem taxa"]]
+        : [["espaco", "fa-store", V.NoLocal, B.endereco ? "Endereço no topo" : ""], ["domicilio", "fa-house-chimney", "Na minha casa", taxa ? "+ " + U.reais(taxa) : "Sem taxa"]];
+      $("local-opcoes").className = "grid gap-2 " + (opc.length === 1 ? "grid-cols-1" : "grid-cols-2");
+      $("local-opcoes").innerHTML = opc.map(([v, ic, t, sub]) => `
+        <button type="button" data-local="${v}" class="local-op card-dark rounded-xl p-3 text-left transition hover:border-amber-500 ${estado.local === v ? "selected" : ""}">
+          <i class="fa-solid ${ic} text-amber-500"></i> <b class="text-sm text-white">${U.esc(t)}</b>
+          <span class="block text-xs text-slate-400 mt-0.5">${U.esc(sub)}</span>
+        </button>`).join("");
+      $("local-endereco").classList.toggle("hidden", estado.local !== "domicilio");
+      $("passo-local").classList.remove("hidden");
+    }
+    $("local-opcoes").addEventListener("click", e => {
+      const b = e.target.closest("[data-local]"); if (!b) return;
+      estado.local = b.dataset.local; montarLocal(); atualizarResumo();
+      if (estado.local === "domicilio") $("client-address").focus();
+    });
+    $("client-address").addEventListener("input", () => atualizarResumo());
+    const enderecoOk = () => estado.local !== "domicilio" || $("client-address").value.trim().length >= 8;
 
     // ================= BARBEIROS =================
     function renderBarbeiros() {
@@ -644,9 +739,10 @@
       if (estado.barbeiro) p.push(estado.barbeiro.nome);
       if (estado.servicos.length) p.push(estado.servicos.map(s => s.nome).join(" + ") + ` (${duracaoTotal()} min)`);
       if (estado.hora) p.push(U.rotuloDia(estado.data, HOJE) + " às " + estado.hora);
-      $("summary-text").textContent = p.length ? p.join(" · ") : "Escolha profissional, serviço e horário";
+      if (estado.local === "domicilio" && estado.servicos.length) p.push("a domicílio");
+      $("summary-text").textContent = p.length ? p.join(" · ") : (B && B.barbeiros.length === 1 ? "Escolha o serviço e o horário" : "Escolha profissional, serviço e horário");
       $("summary-total").textContent = U.reais(precoTotal());
-      elBtn.disabled = estado.salvando || !(estado.barbeiro && estado.servicos.length && estado.hora && elName.value.trim().length >= 2 && telefoneValido(elPhone.value));
+      elBtn.disabled = estado.salvando || !(estado.barbeiro && estado.servicos.length && estado.hora && elName.value.trim().length >= 2 && telefoneValido(elPhone.value) && enderecoOk());
     }
     elName.addEventListener("input", atualizarResumo);
     elPhone.addEventListener("input", () => {
@@ -663,7 +759,8 @@
       const falta = 2500 - (Date.now() - carregouEm);
       if (falta > 0) await new Promise(r => setTimeout(r, falta));
       const pedido = { barbeariaId: B.id, barbeiroId: estado.barbeiro.id, servicosIds: estado.servicos.map(s => s.id),
-                       data: estado.data, hora: estado.hora, cliente: elName.value.trim(), telefone: elPhone.value.trim() };
+                       data: estado.data, hora: estado.hora, cliente: elName.value.trim(), telefone: elPhone.value.trim(),
+                       local: estado.local, endereco: estado.local === "domicilio" ? $("client-address").value.trim() : "" };
       let res;
       try { res = await Api.criarAgendamento(pedido); } catch (err) { res = { ok: false, texto: "Não foi possível concluir. Tente de novo em instantes." }; }
       estado.salvando = false; elBtn.innerHTML = txt;
@@ -674,7 +771,8 @@
       }
       guardarDados();
       Object.keys(cacheOcupados).forEach(k => delete cacheOcupados[k]);
-      mostrarConfirmacao({ ...pedido, codigo: res.codigo, barbeiroNome: res.barbeiroNome, servicos: res.servicos, total: res.total, duracao: res.duracao });
+      mostrarConfirmacao({ ...pedido, codigo: res.codigo, barbeiroNome: res.barbeiroNome, servicos: res.servicos, total: res.total, duracao: res.duracao,
+                           sinal: Number(res.sinal || 0), taxa: Number(res.taxa || 0) });
     });
 
     function mostrarConfirmacao(ag) {
@@ -682,6 +780,7 @@
         <p><strong>${U.esc(ag.cliente)}</strong></p>
         <p>${U.esc(ag.servicos.map(s => s.nome).join(" + "))} com ${U.esc(ag.barbeiroNome)}</p>
         <p>${U.DIAS[U.diaSemana(ag.data)]}, ${U.dataBR(ag.data)} às ${ag.hora}</p>
+        ${ag.local === "domicilio" ? `<p class="text-xs"><i class="fa-solid fa-house-chimney text-amber-500 mr-1"></i>A domicílio: ${U.esc(ag.endereco)}</p>` : ""}
         <p class="text-amber-400 font-bold text-lg pt-1">${U.reais(ag.total)}</p>
         <p class="text-xs text-slate-400 pt-2">Você vai receber a confirmação no WhatsApp ${U.esc(ag.telefone)}.</p>`;
       $("modal-gcal").href = U.linkGoogleAgenda(ag, B);
@@ -689,11 +788,21 @@
       $("modal-link").value = ag.codigo ? U.linkCliente(ag.codigo) : "";
       const w = $("modal-whats");
       if (B.whatsapp) {
-        const msg = `Olá! Agendei pelo site: ${ag.servicos.map(s => s.nome).join(" + ")} com ${ag.barbeiroNome}, dia ${U.dataBR(ag.data)} às ${ag.hora}. Nome: ${ag.cliente}.`;
+        let msg = `Olá! Agendei pelo site: ${ag.servicos.map(s => s.nome).join(" + ")} com ${ag.barbeiroNome}, dia ${U.dataBR(ag.data)} às ${ag.hora}. Nome: ${ag.cliente}.`;
+        if (ag.local === "domicilio") msg += ` Atendimento a domicílio: ${ag.endereco}.`;
+        if (ag.sinal > 0) msg += ` Vou enviar o comprovante do sinal de ${U.reais(ag.sinal)}.`;
+        $("modal-whats-txt").textContent = ag.sinal > 0 ? "Enviar comprovante no WhatsApp" : `Avisar ${V.oLocal} no WhatsApp`;
         w.href = "https://wa.me/" + U.foneWhats(B.whatsapp) + "?text=" + encodeURIComponent(msg); w.classList.remove("hidden");
       } else w.classList.add("hidden");
-      if (B.qrImagem) {
-        $("modal-qr-img").src = B.qrImagem; $("modal-qr-text").textContent = B.qrTexto || "";
+      // Sinal: aviso com o valor, acima do QR Code / chave Pix
+      const temSinal = ag.sinal > 0;
+      $("modal-sinal").innerHTML = temSinal ? `<p class="font-semibold"><i class="fa-solid fa-shield-heart text-amber-500 mr-1"></i> Sinal para garantir o horário: ${U.reais(ag.sinal)}</p>
+        <p class="text-xs text-slate-400 mt-1">Pague pelo Pix e envie o comprovante pelo WhatsApp. O valor é descontado no dia.</p>` : "";
+      $("modal-sinal").classList.toggle("hidden", !temSinal);
+      if (B.qrImagem || (temSinal && B.pixChave)) {
+        $("modal-qr-img").classList.toggle("hidden", !B.qrImagem);
+        if (B.qrImagem) $("modal-qr-img").src = B.qrImagem;
+        $("modal-qr-text").textContent = B.qrImagem ? (B.qrTexto || "") : "";
         if (B.pixChave) { $("modal-pix-key").value = B.pixChave; $("modal-pix").classList.remove("hidden"); } else $("modal-pix").classList.add("hidden");
         $("modal-qr").classList.remove("hidden");
       } else $("modal-qr").classList.add("hidden");

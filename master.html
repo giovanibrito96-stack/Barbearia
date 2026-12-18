@@ -47,7 +47,7 @@
           <div class="w-10 h-10 rounded-lg bg-violet-500 flex items-center justify-center text-white"><i class="fa-solid fa-crown"></i></div>
           <div>
             <h1 class="font-bold text-lg" id="titulo-painel">Painel Master</h1>
-            <p class="text-xs text-slate-400">Aprovação e controle das barbearias</p>
+            <p class="text-xs text-slate-400">Aprovação e controle dos negócios cadastrados</p>
           </div>
         </div>
         <div class="flex gap-2">
@@ -64,7 +64,8 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex flex-wrap gap-1 bg-slate-900 p-1 rounded-lg text-sm" id="filtros"></div>
-        <input id="busca" placeholder="Buscar por nome, cidade, e-mail..." class="campo sm:max-w-xs ml-auto">
+        <select id="filtro-tipo" class="campo sm:max-w-[13rem] ml-auto" aria-label="Filtrar por ramo"></select>
+        <input id="busca" placeholder="Buscar por nome, cidade, e-mail..." class="campo sm:max-w-xs">
       </div>
 
       <div id="lista" class="space-y-3"></div>
@@ -114,10 +115,12 @@
     $("btn-sair").addEventListener("click", async () => { await Api.sair(); location.reload(); });
     $("btn-atualizar").addEventListener("click", () => carregar());
     $("busca").addEventListener("input", () => desenhar());
+    $("filtro-tipo").innerHTML = `<option value="">Todos os ramos</option>` + U.TIPOS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+    $("filtro-tipo").addEventListener("change", () => desenhar());
 
     async function carregar() {
       try { todas = await Api.todasBarbearias(); erro(null); }
-      catch (err) { erro("Não foi possível carregar as barbearias. " + err.message); }
+      catch (err) { erro("Não foi possível carregar a lista. " + err.message); }
       desenhar();
     }
 
@@ -134,11 +137,12 @@
         `<button data-f="${k}" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-white ${filtro === k ? "filtro-ativo" : ""}">${n}${k === "pendente" && cont("pendente") ? ` <span class="ml-1 bg-amber-500 text-slate-950 text-xs font-bold px-1.5 rounded-full">${cont("pendente")}</span>` : ""}</button>`).join("");
 
       const q = $("busca").value.trim().toLowerCase();
-      const lista = todas.filter(b => (filtro === "todas" || b.status === filtro) &&
+      const ft = $("filtro-tipo").value;
+      const lista = todas.filter(b => (filtro === "todas" || b.status === filtro) && (!ft || (b.tipo || "barbearia") === ft) &&
         (!q || [b.nome, b.slug, b.responsavel, b.cidade, b.email, b.telefone].join(" ").toLowerCase().includes(q)));
 
       $("lista").innerHTML = lista.length ? lista.map(card).join("") :
-        `<div class="card-dark rounded-xl p-8 text-center text-slate-400"><i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>Nenhuma barbearia aqui.</div>`;
+        `<div class="card-dark rounded-xl p-8 text-center text-slate-400"><i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>Nenhum negócio aqui.</div>`;
     }
     $("filtros").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { filtro = b.dataset.f; desenhar(); } });
 
@@ -165,11 +169,13 @@
           <div class="flex flex-wrap items-center gap-2">
             <p class="font-semibold text-white">${U.esc(b.nome)}</p>
             <span class="text-xs px-2 py-0.5 rounded-full bg-${s.cor}-500/15 text-${s.cor}-400">${s.badge}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"><i class="fa-solid ${U.vocab(b.tipo).icone} mr-1"></i>${U.esc(U.vocab(b.tipo).nomeTipo)}</span>
+            ${b.slug.startsWith("demo") ? `<span class="text-xs px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300">demonstração</span>` : ""}
           </div>
           <p class="text-sm text-slate-300"><i class="fa-solid fa-user w-4 text-slate-500"></i> ${U.esc(b.responsavel)} · <i class="fa-solid fa-location-dot text-slate-500"></i> ${U.esc(b.cidade)}</p>
           <p class="text-sm">
             ${fone ? `<a href="https://wa.me/${fone}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>${U.esc(b.telefone)}</a>` : ""}
-            <a href="mailto:${U.esc(b.email)}" class="text-slate-400 hover:text-white ml-3"><i class="fa-regular fa-envelope mr-1"></i>${U.esc(b.email)}</a>
+            ${b.email ? `<a href="mailto:${U.esc(b.email)}" class="text-slate-400 hover:text-white ml-3"><i class="fa-regular fa-envelope mr-1"></i>${U.esc(b.email)}</a>` : ""}
           </p>
           <p class="text-xs text-slate-500 break-words">
             <i class="fa-solid fa-link mr-1"></i><a href="${U.esc(U.linkBarbearia(b.slug))}" target="_blank" rel="noopener" class="hover:text-slate-300">${U.esc(b.slug)}</a>

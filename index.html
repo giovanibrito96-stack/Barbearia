@@ -20,6 +20,10 @@
     .capa-sombra { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.25) 45%, var(--t-bg, #0F172A) 100%); }
     details > summary { list-style: none; cursor: pointer; } details > summary::-webkit-details-marker { display: none; }
     details[open] .seta { transform: rotate(180deg); }
+    /* Fotos do serviço: no computador, passar o mouse na miniatura mostra a prévia */
+    .prev-fotos { display: none; }
+    @media (hover: hover) and (pointer: fine) { .foto-wrap:hover .prev-fotos { display: flex; } }
+    #lightbox-img { touch-action: pan-y; user-select: none; }
   </style>
 </head>
 <body class="min-h-screen pb-28">
@@ -164,6 +168,29 @@
     <button id="unavailable-retry" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-lg text-sm">Tentar de novo</button>
   </section>
 
+  <!-- ===================== MINHA VEZ NA FILA (?f=código) ===================== -->
+  <section id="minha-vez" class="hidden max-w-md mx-auto px-4 pt-10">
+    <div class="card-dark rounded-2xl p-6 space-y-4 text-center">
+      <div class="space-y-1">
+        <p class="text-xs uppercase tracking-wider text-amber-500 font-semibold">Minha vez na fila</p>
+        <h2 class="text-xl font-bold" id="mv-nome"></h2>
+      </div>
+      <div id="mv-status" class="space-y-1"></div>
+      <div id="mv-detalhes" class="text-sm text-slate-300 space-y-1"></div>
+      <div id="mv-link-box" class="rounded-lg bg-slate-800/60 p-3 text-left space-y-2">
+        <p class="text-xs text-slate-400">Guarde este link para acompanhar sua vez:</p>
+        <div class="flex gap-2">
+          <input id="mv-link" readonly class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-slate-200">
+          <button id="mv-link-copy" type="button" class="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 rounded-lg">Copiar</button>
+        </div>
+      </div>
+      <p id="mv-atualizado" class="text-xs text-slate-500"></p>
+      <button id="mv-sair" class="hidden w-full bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white py-3 rounded-lg transition"><i class="fa-solid fa-person-walking-arrow-loop-left mr-1"></i> Sair da fila</button>
+      <a id="mv-site" class="block text-center text-sm text-amber-400 hover:underline">Ver serviços e preços</a>
+      <a id="mv-whats" target="_blank" rel="noopener" class="hidden block text-center text-sm text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i><span data-vt="Falar com {oLocal}">Falar com o estabelecimento</span></a>
+    </div>
+  </section>
+
   <!-- ===================== MEU AGENDAMENTO (?c=código) ===================== -->
   <section id="meu-agendamento" class="hidden max-w-md mx-auto px-4 pt-10">
     <div class="card-dark rounded-2xl p-6 space-y-4">
@@ -209,6 +236,12 @@
     </section>
 
     <main class="max-w-3xl mx-auto px-4 pt-8 space-y-8">
+      <!-- Fila por ordem de chegada: situação agora (só no modo fila) -->
+      <section id="fila-status" class="hidden card-dark rounded-xl p-5 space-y-2 text-center">
+        <p class="text-xs uppercase tracking-wider text-amber-500 font-semibold">Fila agora</p>
+        <div id="fila-info"></div>
+        <a id="fila-ja" class="hidden block text-sm font-semibold text-amber-400 underline"></a>
+      </section>
       <!-- Os números dos passos são colocados pelo script (o passo do profissional some quando só há um) -->
       <section id="passo-prof">
         <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold mb-3" data-rotulo="Escolha o profissional">1. Escolha o profissional</h2>
@@ -227,7 +260,22 @@
           <input type="text" id="client-address" maxlength="200" autocomplete="street-address" placeholder="Rua das Flores, 120 - apto 31 - Centro" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
         </div>
       </section>
-      <section class="card-dark rounded-xl p-5 space-y-4">
+      <!-- Só vitrine: quando o cliente gostaria (vai na mensagem do WhatsApp) -->
+      <section id="passo-quando" class="hidden card-dark rounded-xl p-5 space-y-3">
+        <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold" data-rotulo="Quando você gostaria?">Quando você gostaria?</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs text-slate-400 mb-1" for="pedido-data">Data (opcional)</label>
+            <input type="date" id="pedido-data" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></div>
+          <div><label class="block text-xs text-slate-400 mb-1" for="pedido-periodo">Período</label>
+            <select id="pedido-periodo" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="">Tanto faz</option><option>de manhã</option><option>à tarde</option><option>à noite</option>
+            </select></div>
+        </div>
+        <div><label class="block text-xs text-slate-400 mb-1" for="pedido-obs">Observação (opcional)</label>
+          <textarea id="pedido-obs" rows="2" maxlength="300" placeholder="Ex.: é para um casamento, cabelo longo, 3 pessoas..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea></div>
+        <p class="text-xs text-slate-400"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i>Ao tocar no botão, o WhatsApp abre com tudo escrito. É só enviar e combinar o horário.</p>
+      </section>
+      <section id="passo-dia" class="card-dark rounded-xl p-5 space-y-4">
         <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold" data-rotulo="Dia e horário">3. Dia e horário</h2>
         <div>
           <div id="dias" class="flex gap-2 overflow-x-auto rolagem -mx-1 px-1 pb-1" role="listbox" aria-label="Dia do atendimento"></div>
@@ -243,14 +291,14 @@
         </div>
       </section>
       <!-- Passo 4 -->
-      <section class="card-dark rounded-xl p-5 space-y-4">
+      <section id="passo-dados" class="card-dark rounded-xl p-5 space-y-4">
         <h2 class="passo text-sm uppercase tracking-wider text-amber-500 font-semibold" data-rotulo="Seus dados">4. Seus dados</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1" for="client-name">Nome</label>
             <input type="text" id="client-name" maxlength="60" autocomplete="name" placeholder="Seu nome" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
           </div>
-          <div>
+          <div id="fone-box">
             <label class="block text-xs text-slate-400 mb-1" for="client-phone">WhatsApp</label>
             <input type="tel" id="client-phone" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="(11) 99999-9999" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
           </div>
@@ -285,9 +333,13 @@
   </div>
 
   <!-- Foto ampliada da galeria -->
-  <div id="lightbox" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" role="dialog" aria-label="Foto ampliada">
-    <img id="lightbox-img" alt="Foto de um trabalho" class="max-w-full max-h-full rounded-lg">
-    <button id="lightbox-fechar" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-800 text-white" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+  <div id="lightbox" class="hidden fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center p-4 gap-3" role="dialog" aria-label="Fotos">
+    <img id="lightbox-img" alt="Foto de um trabalho" class="max-w-full max-h-[78vh] rounded-lg">
+    <p class="text-center text-sm" style="color:#F1F5F9"><span id="lightbox-legenda" class="font-semibold"></span> <span id="lightbox-conta" style="color:#94A3B8"></span></p>
+    <p id="lightbox-desc" class="hidden text-center text-xs max-w-md" style="color:#CBD5E1"></p>
+    <button id="lightbox-ant" class="lb-nav hidden absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full text-white" style="background:rgba(30,41,59,.85)" aria-label="Foto anterior"><i class="fa-solid fa-chevron-left"></i></button>
+    <button id="lightbox-prox" class="lb-nav hidden absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full text-white" style="background:rgba(30,41,59,.85)" aria-label="Próxima foto"><i class="fa-solid fa-chevron-right"></i></button>
+    <button id="lightbox-fechar" class="absolute top-4 right-4 w-10 h-10 rounded-full text-white" style="background:rgba(30,41,59,.85)" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
   </div>
 
   <!-- Modal de confirmação -->
@@ -347,7 +399,10 @@
     const elBarbers = $("barbers-list"), elServices = $("services-list"), elDias = $("dias"), elDate = $("booking-date");
     const elSlots = $("slots-list"), elSlotsMsg = $("slots-msg"), elName = $("client-name"), elPhone = $("client-phone"), elBtn = $("btn-confirm");
 
-    function mostrar(id) { ["landing", "unavailable", "meu-agendamento", "booking"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+    function mostrar(id) { ["landing", "unavailable", "meu-agendamento", "minha-vez", "booking"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+    let MODO = "agenda";                    // agenda, fila ou vitrine
+    let FILA = { aberta: false, pessoas: 0, esperaMin: 0 };
+    const fmtEspera = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`;
     function indisponivel(titulo, texto, icone, podeTentar) {
       $("shop-name").textContent = B && B.nome ? B.nome : PLATAFORMA.nome;
       $("unavailable-title").textContent = titulo;
@@ -370,6 +425,8 @@
     async function iniciar() {
       const q = new URLSearchParams(location.search);
       const codigo = (q.get("c") || "").trim();
+      const codFila = (q.get("f") || "").trim();
+      if (codFila) return abrirMinhaVez(codFila);
       const slug = (q.get("b") || "").trim().toLowerCase();
       if (codigo) return abrirMeuAgendamento(codigo);
       if (!slug) return abrirApresentacao();
@@ -393,8 +450,9 @@
       // Profissional autônomo: com uma pessoa só, o passo de escolher some
       if (B.barbeiros.length === 1) { estado.barbeiro = B.barbeiros[0]; $("passo-prof").classList.add("hidden"); }
       montarLocal();
+      aplicarModo();
       numerarPassos();
-      if (Number(B.sinalValor) > 0 && B.sinalTipo !== "nenhum") {
+      if (MODO === "agenda" && Number(B.sinalValor) > 0 && B.sinalTipo !== "nenhum") {
         $("sinal-info").innerHTML = `<i class="fa-solid fa-shield-heart text-amber-500 mr-1"></i> Para garantir o horário, ${V.oLocal} pede um sinal de <b>${B.sinalTipo === "percentual" ? U.esc(String(Number(B.sinalValor))) + "% do total" : U.reais(B.sinalValor)}</b> via Pix, descontado no dia.`;
         $("sinal-info").classList.remove("hidden");
       }
@@ -405,6 +463,115 @@
       $("summary-bar").classList.remove("hidden");
       renderBarbeiros(); renderServicos(); renderDias(); renderHorarios(); atualizarResumo(); renderGaleria();
     }
+
+    // ================= MODO DE ATENDIMENTO (agenda, fila ou vitrine) =================
+    function aplicarModo() {
+      MODO = B.modo || "agenda";
+      if (MODO === "agenda") return;
+      // Sem agenda: não escolhe profissional, local, dia nem horário
+      ["passo-prof", "passo-local", "passo-dia"].forEach(id => $(id).classList.add("hidden"));
+      estado.local = "espaco";
+      if (MODO === "fila") {
+        $("fila-status").classList.remove("hidden");
+        elBtn.innerHTML = `Entrar na fila <i class="fa-solid fa-person-walking-arrow-right ml-1"></i>`;
+        try {
+          const cod = localStorage.getItem("fila_" + B.slug);
+          if (cod) { $("fila-ja").href = U.linkFila(cod); $("fila-ja").innerHTML = `<i class="fa-solid fa-ticket mr-1"></i>Você já entrou na fila hoje? Acompanhe sua vez`; $("fila-ja").classList.remove("hidden"); }
+        } catch (e) {}
+        atualizarFila(); setInterval(() => { if (!document.hidden) atualizarFila(); }, 30000);
+      }
+      if (MODO === "vitrine") {
+        $("passo-quando").classList.remove("hidden");
+        $("fone-box").classList.add("hidden");
+        $("pedido-data").min = HOJE;
+        elBtn.innerHTML = `<i class="fa-brands fa-whatsapp mr-1"></i> Pedir pelo WhatsApp`;
+      }
+    }
+    async function atualizarFila() {
+      try { FILA = (await Api.filaResumo(B.id)) || FILA; } catch (e) {}
+      $("fila-info").innerHTML = FILA.aberta ? `
+        <p class="text-4xl font-bold text-white">${FILA.pessoas}</p>
+        <p class="text-sm text-slate-300">${FILA.pessoas === 1 ? "pessoa esperando" : "pessoas esperando"} · ${FILA.pessoas ? "espera de ~" + fmtEspera(FILA.esperaMin) : "sem espera agora"}</p>
+        <p class="text-xs text-slate-400">Escolha os serviços, informe seu nome e WhatsApp e entre na fila. Você acompanha sua vez pelo celular e pode chegar na hora certa.</p>`
+        : `<p class="text-lg font-semibold text-white"><i class="fa-solid fa-door-closed text-amber-500 mr-1"></i> Fila fechada agora</p>
+        <p class="text-sm text-slate-400">${U.esc(U.horarioPorExtenso(B))}. Volte no horário de atendimento${B.whatsapp ? " ou fale pelo WhatsApp" : ""}.</p>`;
+      atualizarResumo();
+    }
+    async function entrarNaFila() {
+      estado.salvando = true;
+      const txt = elBtn.innerHTML; elBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Entrando...`; atualizarResumo();
+      const falta = 2500 - (Date.now() - carregouEm);
+      if (falta > 0) await new Promise(r => setTimeout(r, falta));
+      let res;
+      try { res = await Api.entrarFila({ barbeariaId: B.id, servicosIds: estado.servicos.map(s => s.id), cliente: elName.value.trim(), telefone: elPhone.value.trim() }); }
+      catch (err) { res = { ok: false, texto: "Não foi possível concluir. Tente de novo em instantes." }; }
+      estado.salvando = false; elBtn.innerHTML = txt;
+      if (!res.ok) { alert(res.texto); if (res.fechada) atualizarFila(); atualizarResumo(); return; }
+      guardarDados();
+      try { localStorage.setItem("fila_" + B.slug, res.codigo); } catch (e) {}
+      location.href = U.linkFila(res.codigo);
+    }
+    function pedirPeloWhatsApp() {
+      if (!B.whatsapp) { alert(`${V.EsteLocal} ainda não cadastrou o WhatsApp. Tente pelo Instagram ou pessoalmente.`); return; }
+      const d = $("pedido-data").value, per = $("pedido-periodo").value, obs = $("pedido-obs").value.trim();
+      let msg = `Olá! Vi a página de ${B.nome} e gostaria de:\n` + estado.servicos.map(s => `• ${s.nome} (${U.reais(s.preco)})`).join("\n") +
+        `\nTotal estimado: ${U.reais(precoTotal())}`;
+      if (d || per) msg += `\nQuando: ${d ? U.DIAS[U.diaSemana(d)] + ", " + U.dataBR(d) : "qualquer dia"}${per ? ", " + per : ""}`;
+      if (obs) msg += `\nObservação: ${obs}`;
+      msg += `\nMeu nome: ${elName.value.trim()}`;
+      guardarDados();
+      window.open("https://wa.me/" + U.foneWhats(B.whatsapp) + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    }
+
+    // ================= MINHA VEZ NA FILA (?f=código) =================
+    let timerVez = null;
+    async function abrirMinhaVez(codigo) {
+      let a;
+      try { a = await Api.consultarFila(codigo); }
+      catch (err) { if (!timerVez) return indisponivel("Não foi possível carregar", err.message, "fa-wifi", true); return; }
+      if (!a) return indisponivel("Link não encontrado", "Confira se o link está completo.", "fa-ticket");
+      if (!timerVez) {
+        V = U.vocab(a.tipo);
+        if (V.feminino || a.corDestaque !== U.TEMA_PADRAO.destaque || a.corFundo !== U.TEMA_PADRAO.fundo) U.temaDoNegocio(document.body, a);
+        U.aplicarVocab(document, V);
+        if (a.logo) imgRedonda($("head-logo"), a.logo, "Logo"); else $("head-logo").innerHTML = `<i class="fa-solid ${V.icone}"></i>`;
+        $("shop-name").textContent = a.barbearia; $("mv-nome").textContent = a.barbearia;
+        $("mv-link").value = U.linkFila(codigo);
+        $("mv-site").href = "index.html?b=" + encodeURIComponent(a.slug);
+        if (a.whatsapp) { $("mv-whats").href = "https://wa.me/" + U.foneWhats(a.whatsapp); $("mv-whats").classList.remove("hidden"); }
+        $("mv-sair").onclick = async () => {
+          if (!confirm("Sair da fila? Seu lugar fica livre para a próxima pessoa.")) return;
+          try { await Api.sairFila(codigo); } catch (err) { alert(err.message); }
+          abrirMinhaVez(codigo);
+        };
+        mostrar("minha-vez");
+        timerVez = setInterval(() => { if (!document.hidden) abrirMinhaVez(codigo); }, 20000);
+      }
+      const ativo = a.hoje && (a.status === "aguardando" || a.status === "chamado");
+      let html;
+      if (!a.hoje && ["aguardando", "chamado", "atendendo"].includes(a.status)) html = `<p class="text-lg font-semibold">Este link era de outro dia.</p><p class="text-sm text-slate-400">Entre na fila de novo pela página.</p>`;
+      else if (a.status === "aguardando") {
+        const frente = a.posicao - 1;
+        html = `<p class="text-6xl font-bold text-amber-400" id="mv-posicao">${a.posicao}º</p><p class="text-sm text-slate-300">na fila</p>
+          <p class="text-base font-semibold text-white pt-2">${frente ? `${frente} ${frente === 1 ? "pessoa" : "pessoas"} na sua frente · espera de ~${fmtEspera(a.esperaMin)}` : "Você é a próxima pessoa!"}</p>`;
+        document.title = `${a.posicao}º na fila - ${a.barbearia}`;
+      } else if (a.status === "chamado") {
+        html = `<div class="rounded-xl bg-emerald-500/15 p-5 space-y-1"><p class="text-3xl font-bold text-emerald-400"><i class="fa-solid fa-bell mr-1"></i> É a sua vez!</p>
+          <p class="text-sm text-slate-300">Pode vir, já vamos te atender.</p></div>`;
+        if (document.title.indexOf("É a sua vez") < 0) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([300, 150, 300]); } catch (e) {} }
+        document.title = "É a sua vez! - " + a.barbearia;
+      } else if (a.status === "atendendo") html = `<p class="text-2xl font-bold text-white"><i class="fa-solid fa-scissors text-amber-500 mr-1"></i> Você está sendo atendido</p>`;
+      else if (a.status === "finalizado") html = `<p class="text-2xl font-bold text-white">Atendimento concluído</p><p class="text-sm text-slate-400">Obrigado pela visita!</p>`;
+      else html = `<p class="text-xl font-semibold text-white">Você saiu da fila</p><p class="text-sm text-slate-400">Quando quiser, é só entrar de novo pela página.</p>`;
+      $("mv-status").innerHTML = html;
+      $("mv-detalhes").innerHTML = `<p><b>${U.esc(a.cliente)}</b> · ${U.esc(a.servicos.map(s => s.nome).join(" + "))}</p><p class="text-amber-400 font-bold">${U.reais(a.total)}</p>
+        ${a.endereco ? `<p class="text-xs text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>${U.esc(a.endereco)}</p>` : ""}`;
+      $("mv-sair").classList.toggle("hidden", !ativo);
+      $("mv-link-box").classList.toggle("hidden", !ativo);
+      $("mv-atualizado").textContent = ativo ? "Atualiza sozinho a cada 20 segundos · " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+      if (!ativo && timerVez && a.status !== "atendendo") { clearInterval(timerVez); timerVez = 1; }
+    }
+    $("mv-link-copy").addEventListener("click", e => copiar($("mv-link"), e.currentTarget));
 
     // ================= APRESENTAÇÃO =================
     function abrirApresentacao() {
@@ -504,29 +671,68 @@
       if (B.endereco) bot.push(`<a href="${U.esc(U.linkMapa(B.endereco, B.cidade))}" target="_blank" rel="noopener" class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm px-3 py-2 rounded-lg"><i class="fa-solid fa-diamond-turn-right text-amber-500 mr-1"></i> Como chegar</a>`);
       if (B.whatsapp) bot.push(`<a href="https://wa.me/${U.foneWhats(B.whatsapp)}" target="_blank" rel="noopener" class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm px-3 py-2 rounded-lg"><i class="fa-brands fa-whatsapp text-amber-500 mr-1"></i> WhatsApp</a>`);
       if (B.instagram) bot.push(`<a href="${U.esc(U.linkInstagram(B.instagram))}" target="_blank" rel="noopener" class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm px-3 py-2 rounded-lg"><i class="fa-brands fa-instagram text-amber-500 mr-1"></i> @${U.esc(B.instagram)}</a>`);
-      if ((B.galeria || []).length) bot.push(`<a href="#galeria-sec" class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm px-3 py-2 rounded-lg"><i class="fa-regular fa-images text-amber-500 mr-1"></i> Trabalhos</a>`);
+      if ((B.galeria || []).length || fotosDosServicos().length) bot.push(`<a href="#galeria-sec" class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm px-3 py-2 rounded-lg"><i class="fa-regular fa-images text-amber-500 mr-1"></i> Trabalhos</a>`);
       $("perfil-botoes").innerHTML = bot.join("");
     }
 
+    // "Nossos trabalhos": fotos de cada serviço (com o nome) + as outras fotos da galeria
+    let FOTOS_GALERIA = [];
+    function fotosDosServicos() {
+      const l = [];
+      (B.servicos || []).forEach(s => (s.fotos || []).forEach(u => l.push({ url: u, legenda: s.nome, descricao: s.descricao })));
+      return l;
+    }
     function renderGaleria() {
-      const fotos = B.galeria || [];
-      if (!fotos.length) return;
-      $("galeria").innerHTML = fotos.map((u, i) => `
-        <button type="button" data-foto="${i}" class="aspect-square rounded-lg overflow-hidden bg-slate-800">
-          <img src="${U.esc(u)}" alt="Trabalho ${i + 1}" loading="lazy" class="w-full h-full object-cover hover:scale-105 transition">
+      FOTOS_GALERIA = fotosDosServicos().concat((B.galeria || []).map(u => ({ url: u, legenda: "" }))).slice(0, 18);
+      if (!FOTOS_GALERIA.length) return;
+      $("galeria").innerHTML = FOTOS_GALERIA.map((f, i) => `
+        <button type="button" data-foto="${i}" class="relative aspect-square rounded-lg overflow-hidden bg-slate-800">
+          <img src="${U.esc(f.url)}" alt="${U.esc(f.legenda || "Trabalho " + (i + 1))}" loading="lazy" class="w-full h-full object-cover hover:scale-105 transition">
+          ${f.legenda ? `<span class="absolute inset-x-0 bottom-0 text-[10px] sm:text-xs text-left px-1.5 py-1 truncate" style="background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff">${U.esc(f.legenda)}</span>` : ""}
         </button>`).join("");
       $("galeria-sec").classList.remove("hidden");
     }
     $("galeria").addEventListener("click", e => {
       const b = e.target.closest("[data-foto]"); if (!b) return;
-      $("lightbox-img").src = B.galeria[Number(b.dataset.foto)];
-      $("lightbox").classList.remove("hidden");
+      abrirFotos(FOTOS_GALERIA, Number(b.dataset.foto));
     });
-    $("lightbox").addEventListener("click", e => { if (e.target.id !== "lightbox-img") $("lightbox").classList.add("hidden"); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") $("lightbox").classList.add("hidden"); });
+
+    // ================= VISUALIZADOR DE FOTOS (setas, deslizar e teclado) =================
+    let LB = { lista: [], i: 0 };
+    function abrirFotos(lista, i) {
+      LB = { lista, i: i || 0 };
+      mostrarFotoLB();
+      $("lightbox").classList.remove("hidden");
+    }
+    function mostrarFotoLB() {
+      const f = LB.lista[LB.i]; if (!f) return;
+      $("lightbox-img").src = f.url; $("lightbox-img").alt = f.legenda || "Foto";
+      $("lightbox-legenda").textContent = f.legenda || "";
+      $("lightbox-desc").textContent = f.descricao || ""; $("lightbox-desc").classList.toggle("hidden", !f.descricao);
+      $("lightbox-conta").textContent = LB.lista.length > 1 ? `${LB.i + 1} de ${LB.lista.length}` : "";
+      document.querySelectorAll(".lb-nav").forEach(b => b.classList.toggle("hidden", LB.lista.length < 2));
+    }
+    function passarFoto(d) { if (LB.lista.length < 2) return; LB.i = (LB.i + d + LB.lista.length) % LB.lista.length; mostrarFotoLB(); }
+    const fecharFotos = () => $("lightbox").classList.add("hidden");
+    $("lightbox-ant").addEventListener("click", e => { e.stopPropagation(); passarFoto(-1); });
+    $("lightbox-prox").addEventListener("click", e => { e.stopPropagation(); passarFoto(1); });
+    $("lightbox").addEventListener("click", e => { if (e.target.id !== "lightbox-img" && !e.target.closest(".lb-nav")) fecharFotos(); });
+    document.addEventListener("keydown", e => {
+      if ($("lightbox").classList.contains("hidden")) return;
+      if (e.key === "Escape") fecharFotos();
+      if (e.key === "ArrowRight") passarFoto(1);
+      if (e.key === "ArrowLeft") passarFoto(-1);
+    });
+    let toqueX = null;
+    $("lightbox-img").addEventListener("touchstart", e => { toqueX = e.touches[0].clientX; }, { passive: true });
+    $("lightbox-img").addEventListener("touchend", e => {
+      if (toqueX === null) return;
+      const dx = e.changedTouches[0].clientX - toqueX; toqueX = null;
+      if (Math.abs(dx) > 40) passarFoto(dx < 0 ? 1 : -1);
+    });
 
     // ================= DADOS DO CLIENTE (lembrar) =================
-    const CHAVE_CLIENTE = "barberagenda_cliente";
+    const CHAVE_CLIENTE = "barberagenda_cliente";   // nome antigo mantido de propósito: assim o celular do cliente continua lembrando os dados
     function lembrarDados() {
       try {
         const d = JSON.parse(localStorage.getItem(CHAVE_CLIENTE) || "null");
@@ -606,14 +812,33 @@
         <button type="button" data-id="${U.esc(s.id)}" aria-pressed="${sel}"
           class="service relative card-dark rounded-xl p-4 flex items-center gap-3 text-left hover:border-amber-500 transition ${sel ? "selected" : ""}">
           ${s.destaque ? `<span class="absolute -top-2 right-3 text-[10px] font-bold uppercase tracking-wide bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full"><i class="fa-solid fa-fire mr-0.5"></i> Mais pedido</span>` : ""}
-          <div class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center text-amber-500"><i class="fa-solid ${U.esc(s.icone || "fa-scissors")}"></i></div>
-          <div class="flex-1"><p class="font-semibold text-white">${U.esc(s.nome)}</p><p class="text-xs text-slate-400">${s.duracao} min</p></div>
+          ${(s.fotos || []).length ? `
+          <span class="foto-wrap relative shrink-0" data-ver-fotos="${U.esc(s.id)}" role="button" tabindex="0" aria-label="Ver fotos de ${U.esc(s.nome)}" title="Ver fotos">
+            <span class="block w-12 h-12 rounded-lg overflow-hidden bg-slate-800 ring-2 ring-transparent hover:ring-amber-500">
+              <img src="${U.esc(s.fotos[0])}" alt="" loading="lazy" class="w-full h-full object-cover">
+            </span>
+            <span class="absolute -bottom-1 -right-1 text-[10px] font-bold rounded-full px-1.5 leading-4 bg-amber-500 text-slate-950">${s.fotos.length > 1 ? "+" + (s.fotos.length - 1) : '<i class="fa-solid fa-camera"></i>'}</span>
+            <span class="prev-fotos absolute left-0 bottom-full mb-2 z-30 w-max gap-1.5 p-1.5 rounded-xl card-dark shadow-2xl">
+              ${s.fotos.map(u => `<img src="${U.esc(u)}" alt="" class="w-28 h-28 shrink-0 object-cover rounded-lg">`).join("")}
+            </span>
+          </span>` : `<div class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center text-amber-500"><i class="fa-solid ${U.esc(s.icone || "fa-scissors")}"></i></div>`}
+          <div class="flex-1 min-w-0"><p class="font-semibold text-white">${U.esc(s.nome)}</p>
+            ${s.descricao ? `<p class="text-xs text-slate-300 mt-0.5 leading-snug">${U.esc(s.descricao)}</p>` : ""}
+            <p class="text-xs text-slate-400">${s.duracao} min${(s.fotos || []).length ? ` · <span class="text-amber-400">ver fotos</span>` : ""}</p></div>
           <div class="text-right"><p class="font-bold text-amber-400">${U.reais(s.preco)}</p>
             <i class="fa-solid ${sel ? "fa-circle-check text-amber-500" : "fa-circle text-slate-600"}"></i></div>
         </button>`;
       }).join("");
     }
     elServices.addEventListener("click", e => {
+      // Tocar na miniatura abre as fotos do serviço (não seleciona o serviço)
+      const vf = e.target.closest("[data-ver-fotos]");
+      if (vf) {
+        e.preventDefault(); e.stopPropagation();
+        const sv = B.servicos.find(x => x.id === vf.dataset.verFotos);
+        abrirFotos(sv.fotos.map(u => ({ url: u, legenda: sv.nome, descricao: sv.descricao })), 0);
+        return;
+      }
       const btn = e.target.closest(".service"); if (!btn) return;
       const id = btn.dataset.id;
       if (estado.servicos.some(s => s.id === id)) estado.servicos = estado.servicos.filter(s => s.id !== id);
@@ -687,6 +912,7 @@
       return null;
     }
     async function renderHorarios(forcar) {
+      if (MODO !== "agenda") return;
       const meuPedido = ++pedidoAtual;
       elSlots.innerHTML = "";
       if (!estado.barbeiro || !estado.servicos.length) { elSlotsMsg.textContent = "Escolha o profissional e pelo menos um serviço para ver os horários."; return; }
@@ -742,7 +968,17 @@
       if (estado.local === "domicilio" && estado.servicos.length) p.push("a domicílio");
       $("summary-text").textContent = p.length ? p.join(" · ") : (B && B.barbeiros.length === 1 ? "Escolha o serviço e o horário" : "Escolha profissional, serviço e horário");
       $("summary-total").textContent = U.reais(precoTotal());
-      elBtn.disabled = estado.salvando || !(estado.barbeiro && estado.servicos.length && estado.hora && elName.value.trim().length >= 2 && telefoneValido(elPhone.value) && enderecoOk());
+      const nomeOk = elName.value.trim().length >= 2;
+      if (MODO === "fila") {
+        $("summary-text").textContent = estado.servicos.length ? estado.servicos.map(s => s.nome).join(" + ") + ` (${duracaoTotal()} min)`
+          : (FILA.aberta ? `Fila: ${FILA.pessoas} ${FILA.pessoas === 1 ? "pessoa" : "pessoas"} · escolha o serviço` : "Fila fechada agora");
+        elBtn.disabled = estado.salvando || !(FILA.aberta && estado.servicos.length && nomeOk && telefoneValido(elPhone.value));
+      } else if (MODO === "vitrine") {
+        $("summary-text").textContent = estado.servicos.length ? estado.servicos.map(s => s.nome).join(" + ") : "Escolha os serviços que você quer";
+        elBtn.disabled = !(estado.servicos.length && nomeOk);
+      } else {
+        elBtn.disabled = estado.salvando || !(estado.barbeiro && estado.servicos.length && estado.hora && nomeOk && telefoneValido(elPhone.value) && enderecoOk());
+      }
     }
     elName.addEventListener("input", atualizarResumo);
     elPhone.addEventListener("input", () => {
@@ -753,6 +989,8 @@
       if (estado.salvando) return;
       // Proteção simples contra robôs: campo invisível preenchido (só robô preenche)
       if ($("site-web").value) { alert("Confira os dados e tente de novo em alguns segundos."); return; }
+      if (MODO === "vitrine") return pedirPeloWhatsApp();
+      if (MODO === "fila") return entrarNaFila();
       estado.salvando = true;
       const txt = elBtn.innerHTML; elBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Salvando...`; atualizarResumo();
       // Envio rápido demais (menos de 2,5 s na página) é típico de robô: espera o restante em vez de recusar

@@ -201,6 +201,11 @@ window.PLATAFORMA = {
     "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([endereco, cidade].filter(Boolean).join(", "));
   Util.linkInstagram = u => "https://instagram.com/" + encodeURIComponent(String(u || "").replace(/^@/, ""));
   // Página onde o cliente vê, cancela ou remarca o agendamento
+  // Página "Minha vez" de quem está na fila
+  Util.linkFila = codigo => {
+    const base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
+    return base + "index.html?f=" + encodeURIComponent(codigo);
+  };
   Util.linkCliente = codigo => {
     const base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
     return base + "index.html?c=" + encodeURIComponent(codigo);
@@ -212,6 +217,17 @@ window.PLATAFORMA = {
     const [a, m, d] = data.split("-").map(Number), [h, mi] = hora.split(":").map(Number);
     return new Date(Date.UTC(a, m - 1, d, h + off, mi));
   }
+  // Meia-noite de hoje no fuso do negócio, em formato ISO (para buscar a fila do dia)
+  Util.inicioDoDiaISO = tz => utcDe(Util.hojeEm(tz), "00:00", tz).toISOString();
+  // Modos de atendimento: [valor, nome, explicação]
+  Util.MODOS = [
+    ["agenda", "Com horário marcado (agenda)", "O cliente escolhe dia e horário livres."],
+    ["fila", "Por ordem de chegada (fila)", "O cliente entra na fila pelo celular e acompanha a vez dele."],
+    ["vitrine", "Só vitrine (pedido pelo WhatsApp)", "O cliente vê serviços, fotos e preços e pede pelo WhatsApp."]
+  ];
+  // Mensagem para chamar o cliente da fila
+  Util.mensagemChamada = (cliente, nomeNegocio, tipo) =>
+    `Oi, ${String(cliente).split(" ")[0]}! ${Util.vocab(tipo).emoji} Sua vez em ${nomeNegocio} está chegando. Pode vir que já vamos te atender!`;
   const fmtCal = dt => dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   Util.linkGoogleAgenda = (ag, b) => {
     const ini = utcDe(ag.data, ag.hora, b.fuso), fim = new Date(ini.getTime() + ag.duracao * 60000);
@@ -413,6 +429,12 @@ window.PLATAFORMA = {
     barbearias_v4_campos: "Confira o sinal (porcentagem até 100) e a taxa de domicílio (até R$ 1.000).",
     agendamentos_v4_campos: "Informe o endereço do atendimento a domicílio.",
     servicos_retorno_ok: "O retorno deve ser de 0 a 180 dias.",
+    servicos_fotos_ok: "Cada serviço pode ter até 3 fotos.",
+    servicos_descricao_ok: "A descrição do serviço pode ter até 200 letras.",
+    FILA_FECHADA: "A fila está fechada agora. Tente mais tarde ou fale pelo WhatsApp.",
+    JA_NA_FILA: "Este WhatsApp já está na fila hoje. Use o link que você recebeu para acompanhar.",
+    NAO_PODE_SAIR: "Você já foi atendido ou saiu da fila.",
+    SEM_AGENDA_ONLINE: "Este estabelecimento não está usando agenda online no momento. Recarregue a página.",
     barbearias_v3_campos: "Confira o endereço (até 150 letras) e o Instagram (só o nome de usuário, sem @ e sem espaços).",
     barbeiros_foto_ok: "Foto inválida. Envie de novo pelo painel.",
     "security policy for table \"galeria\"": "A galeria já tem 9 fotos. Apague uma para enviar outra.",
@@ -480,6 +502,43 @@ window.PLATAFORMA = {
       });
       if (error) return { ok: false, texto: traduzir(error), ocupado: /HORARIO_OCUPADO|HORARIO_BLOQUEADO|FORA_DO_HORARIO/.test(String(error.message)) };
       return { ok: true, ...data };
+    },
+
+    // ===== Fila por ordem de chegada =====
+    async filaResumo(barbeariaId) {
+      if (!sb) semSupabase();
+      return checar(await sb.rpc("fila_resumo", { p_barbearia: barbeariaId }));
+    },
+    // Devolve { ok: true, codigo, posicao, esperaMin } ou { ok: false, texto }
+    async entrarFila(a) {
+      if (!sb) return { ok: false, texto: "Sem conexão com o servidor." };
+      const { data, error } = await sb.rpc("entrar_fila", {
+        p_barbearia: a.barbeariaId, p_servicos: a.servicosIds, p_cliente: a.cliente, p_telefone: a.telefone
+      });
+      if (error) return { ok: false, texto: traduzir(error), fechada: /FILA_FECHADA/.test(String(error.message)) };
+      return { ok: true, ...data };
+    },
+    async consultarFila(codigo) {
+      if (!sb) semSupabase();
+      return checar(await sb.rpc("consultar_fila", { p_codigo: codigo }));
+    },
+    async sairFila(codigo) {
+      if (!sb) semSupabase();
+      checar(await sb.rpc("sair_fila", { p_codigo: codigo }));
+    },
+    // Painel: fila de hoje (todas as situações), em ordem de chegada
+    async filaDoDia(barbeariaId, fuso) {
+      const linhas = checar(await sb.from("fila").select("*").eq("barbearia_id", barbeariaId)
+        .gte("criado_em", Util.inicioDoDiaISO(fuso)).order("criado_em"));
+      return linhas || [];
+    },
+    async filaManual(a) {
+      return checar(await sb.rpc("fila_manual", {
+        p_barbearia: a.barbeariaId, p_servicos: a.servicosIds, p_cliente: a.cliente, p_telefone: a.telefone || ""
+      }));
+    },
+    async finalizarFila(id, pagamento, barbeiroId) {
+      checar(await sb.rpc("finalizar_fila", { p_id: id, p_pagamento: pagamento, p_barbeiro: barbeiroId }));
     },
 
     // ===== Conta =====

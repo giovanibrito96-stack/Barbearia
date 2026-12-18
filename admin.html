@@ -300,22 +300,29 @@
         <form id="form-config" class="space-y-6">
 
           <div id="cfg-bloco-whats" class="card-dark rounded-xl p-5 space-y-4 border border-emerald-500/40">
-            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i><span data-vt="WhatsApp {doLocal}">WhatsApp da barbearia</span></h2>
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i><span>WhatsApp da empresa</span></h2>
             <div>
-              <label for="cfg-whats" class="block text-xs text-slate-400 mb-1" data-vt="WhatsApp {doLocal} (com DDD)">WhatsApp (com DDD)</label>
+              <label for="cfg-whats" class="block text-sm font-semibold text-slate-200 mb-1">WhatsApp da empresa (com DDD)</label>
               <div class="flex">
                 <span class="bg-slate-700 border border-slate-700 rounded-l-lg px-3 py-2 text-sm text-slate-300">+55</span>
-                <input id="cfg-whats" type="tel" maxlength="16" placeholder="(11) 99999-9999" class="campo rounded-l-none">
+                <input id="cfg-whats" type="tel" maxlength="16" placeholder="Número oficial da empresa" class="campo rounded-l-none">
               </div>
               <p id="cfg-whats-erro" class="hidden text-xs text-rose-400 mt-1">Digite o DDD e o número (10 ou 11 dígitos).</p>
-              <p class="text-xs text-slate-500 mt-1" >Ao terminar o agendamento, o cliente toca em "Sim, confirmar" e o WhatsApp dele abre com a mensagem pronta para este número.</p>
+              <p class="text-xs text-slate-500 mt-1">É o número que aparece no site. Ao terminar o agendamento, o cliente toca em "Sim, confirmar" e envia a confirmação para este número. Clique em "Salvar configurações" depois de alterar.</p>
             </div>
             <div>
               <label for="cfg-msg" class="block text-xs text-slate-400 mb-1">Mensagem que você envia ao cliente (botão "Enviar confirmação" na Agenda)</label>
               <textarea id="cfg-msg" rows="7" class="campo"></textarea>
               <p class="text-xs text-slate-500 mt-1">Preenchidos sozinhos: {cliente} {servicos} {barbeiro} {data} {diaSemana} {hora} {total} {barbearia} {link} {emoji} {emojiServico} {extras} (endereço do domicílio e sinal) {sinal}</p>
             </div>
-            <button type="button" id="cfg-testar" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-sm px-4 py-2 rounded-lg transition"><i class="fa-brands fa-whatsapp mr-1"></i>Testar no meu WhatsApp</button>
+            <div class="rounded-lg bg-slate-800/60 p-3 space-y-2">
+              <label for="cfg-whats-teste" class="block text-xs text-slate-400">Testar a mensagem (opcional) · número que recebe o teste</label>
+              <div class="flex flex-wrap gap-2">
+                <input id="cfg-whats-teste" type="tel" maxlength="16" placeholder="Seu WhatsApp pessoal" class="campo flex-1 min-w-[10rem]">
+                <button type="button" id="cfg-testar" class="bg-slate-700 hover:bg-slate-600 text-emerald-400 text-sm px-4 py-2 rounded-lg transition whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-1"></i>Enviar teste</button>
+              </div>
+              <p class="text-xs text-slate-500">Só para ver como a mensagem fica. Este número não é salvo na empresa nem aparece no site.</p>
+            </div>
           </div>
 
           <div class="card-dark rounded-xl p-5 space-y-4">
@@ -1565,9 +1572,18 @@
     });
     $("qr-remove").addEventListener("click", () => { qrPendente = ""; mostrarQr(""); });
 
+    // Número de teste: separado do WhatsApp da empresa, guardado só neste aparelho
+    try { $("cfg-whats-teste").value = U.formatarFone(localStorage.getItem("ca_whats_teste") || ""); } catch (e) {}
+    $("cfg-whats-teste").addEventListener("input", () => {
+      const d = $("cfg-whats-teste").value.replace(/\D/g, "");
+      if (d.length <= 11) $("cfg-whats-teste").value = U.formatarFone(d);
+    });
     $("cfg-testar").addEventListener("click", () => {
-      const fone = lerWhats();
-      if (!fone) { $("cfg-whats-erro").classList.remove("hidden"); return; }
+      const teste = $("cfg-whats-teste").value.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+      if (teste && (teste.length < 10 || teste.length > 11)) { alert("Digite o número de teste com DDD (10 ou 11 dígitos)."); $("cfg-whats-teste").focus(); return; }
+      if (teste) { try { localStorage.setItem("ca_whats_teste", teste); } catch (e) {} }
+      const fone = teste || lerWhats();
+      if (!fone) { alert("Digite um número para receber o teste."); $("cfg-whats-teste").focus(); return; }
       const s = servicos[0] || { nome: "Corte", preco: 40, duracao: 30 };
       const exemplo = U.mensagemConfirmacao($("cfg-msg").value.trim(), {
         cliente: "Cliente Teste", servicos: [s], barbeiroNome: (barbeiros[0] || { nome: V.Prof }).nome,

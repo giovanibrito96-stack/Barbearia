@@ -4,7 +4,7 @@
    cada negócio (barbearia, manicure, sobrancelha, salão...) cadastra no próprio painel.
    ===================================================================== */
 window.PLATAFORMA = {
-  nome: "BarberAgenda",   // nome da sua plataforma (aparece no login e no painel master)
+  nome: "Clique & Agende",   // nome da sua plataforma (aparece na página inicial, no login e no painel master)
 
   // Supabase: "Project URL" e "Publishable key". A chave é pública de propósito;
   // quem protege os dados são as regras do banco (supabase.sql).
@@ -225,8 +225,8 @@ window.PLATAFORMA = {
   Util.arquivoIcs = (ag, b) => {
     const ini = utcDe(ag.data, ag.hora, b.fuso), fim = new Date(ini.getTime() + ag.duracao * 60000);
     const limpar = t => String(t || "").replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, " ");
-    const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BarberAgenda//PT-BR", "BEGIN:VEVENT",
-      "UID:" + (ag.codigo || Date.now()) + "@barberagenda", "DTSTAMP:" + fmtCal(new Date()),
+    const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Clique e Agende//PT-BR", "BEGIN:VEVENT",
+      "UID:" + (ag.codigo || Date.now()) + "@cliqueeagende", "DTSTAMP:" + fmtCal(new Date()),
       "DTSTART:" + fmtCal(ini), "DTEND:" + fmtCal(fim),
       "SUMMARY:" + limpar(`${ag.servicos.map(s => s.nome).join(" + ")} · ${b.nome}`),
       "DESCRIPTION:" + limpar(`Com ${ag.barbeiroNome}.` + (ag.codigo ? ` Cancelar ou remarcar: ${Util.linkCliente(ag.codigo)}` : "")),

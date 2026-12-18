@@ -348,8 +348,25 @@
       <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl">
         <i class="fa-solid fa-check"></i>
       </div>
-      <h3 class="text-xl font-bold">Agendamento confirmado!</h3>
+      <h3 id="modal-titulo" class="text-xl font-bold">Agendamento confirmado!</h3>
       <div id="modal-details" class="text-sm text-slate-300 space-y-1"></div>
+
+      <!-- Confirmação pelo WhatsApp: o próprio cliente envia a mensagem para o estabelecimento -->
+      <div id="modal-confirmar" class="hidden rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-4 space-y-3">
+        <div id="modal-conf-pergunta" class="space-y-3">
+          <p class="font-semibold text-slate-100"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i><span id="modal-conf-txt">Deseja confirmar o agendamento pelo WhatsApp?</span></p>
+          <p id="modal-conf-ajuda" class="text-xs text-slate-400">A mensagem já vai pronta, é só tocar em enviar.</p>
+          <div class="grid grid-cols-[2fr,1fr] gap-2">
+            <a id="modal-whats" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-lg transition"><i class="fa-solid fa-check mr-1"></i> <span id="modal-whats-txt">Sim, confirmar</span></a>
+            <button id="modal-conf-nao" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm py-3 rounded-lg">Agora não</button>
+          </div>
+        </div>
+        <div id="modal-conf-ok" class="hidden text-sm text-emerald-300 space-y-2">
+          <p><i class="fa-solid fa-circle-check mr-1"></i> <span id="modal-conf-ok-txt">WhatsApp aberto com a mensagem pronta. Toque em enviar para concluir.</span></p>
+          <a id="modal-whats-de-novo" target="_blank" rel="noopener" class="inline-block text-xs text-emerald-400 hover:underline">Não abriu? Toque aqui para abrir de novo</a>
+        </div>
+        <button id="modal-conf-depois" type="button" class="hidden text-xs text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>Confirmar pelo WhatsApp</button>
+      </div>
 
       <div class="grid grid-cols-2 gap-2">
         <a id="modal-gcal" target="_blank" rel="noopener" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2.5 rounded-lg"><i class="fa-brands fa-google mr-1"></i> Google Agenda</a>
@@ -377,9 +394,6 @@
         </div>
       </div>
 
-      <a id="modal-whats" target="_blank" rel="noopener" class="hidden block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-lg transition">
-        <i class="fa-brands fa-whatsapp mr-1"></i> <span id="modal-whats-txt">Avisar no WhatsApp</span>
-      </a>
       <button id="modal-close" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-3 rounded-lg transition">Fechar</button>
     </div>
   </div>
@@ -1020,18 +1034,11 @@
         <p>${U.DIAS[U.diaSemana(ag.data)]}, ${U.dataBR(ag.data)} às ${ag.hora}</p>
         ${ag.local === "domicilio" ? `<p class="text-xs"><i class="fa-solid fa-house-chimney text-amber-500 mr-1"></i>A domicílio: ${U.esc(ag.endereco)}</p>` : ""}
         <p class="text-amber-400 font-bold text-lg pt-1">${U.reais(ag.total)}</p>
-        <p class="text-xs text-slate-400 pt-2">Você vai receber a confirmação no WhatsApp ${U.esc(ag.telefone)}.</p>`;
+`;
       $("modal-gcal").href = U.linkGoogleAgenda(ag, B);
       $("modal-ics").href = U.arquivoIcs(ag, B);
       $("modal-link").value = ag.codigo ? U.linkCliente(ag.codigo) : "";
-      const w = $("modal-whats");
-      if (B.whatsapp) {
-        let msg = `Olá! Agendei pelo site: ${ag.servicos.map(s => s.nome).join(" + ")} com ${ag.barbeiroNome}, dia ${U.dataBR(ag.data)} às ${ag.hora}. Nome: ${ag.cliente}.`;
-        if (ag.local === "domicilio") msg += ` Atendimento a domicílio: ${ag.endereco}.`;
-        if (ag.sinal > 0) msg += ` Vou enviar o comprovante do sinal de ${U.reais(ag.sinal)}.`;
-        $("modal-whats-txt").textContent = ag.sinal > 0 ? "Enviar comprovante no WhatsApp" : `Avisar ${V.oLocal} no WhatsApp`;
-        w.href = "https://wa.me/" + U.foneWhats(B.whatsapp) + "?text=" + encodeURIComponent(msg); w.classList.remove("hidden");
-      } else w.classList.add("hidden");
+      mostrarConfirmarWhats(ag);
       // Sinal: aviso com o valor, acima do QR Code / chave Pix
       const temSinal = ag.sinal > 0;
       $("modal-sinal").innerHTML = temSinal ? `<p class="font-semibold"><i class="fa-solid fa-shield-heart text-amber-500 mr-1"></i> Sinal para garantir o horário: ${U.reais(ag.sinal)}</p>
@@ -1046,6 +1053,46 @@
       } else $("modal-qr").classList.add("hidden");
       $("modal").classList.remove("hidden");
     }
+    // Pergunta "Deseja confirmar pelo WhatsApp?". No "Sim" o WhatsApp do cliente abre
+    // com a mensagem pronta para o número do estabelecimento; ele só toca em enviar.
+    function mostrarConfirmarWhats(ag) {
+      const caixa = $("modal-confirmar");
+      if (!B.whatsapp) { caixa.classList.add("hidden"); $("modal-titulo").textContent = "Agendamento confirmado!"; return; }
+      const linhas = [
+        `Olá, ${B.nome}! Quero confirmar meu agendamento ✅`,
+        ``,
+        `👤 ${ag.cliente}`,
+        `${V.emoji || "📌"} ${ag.servicos.map(s => s.nome).join(" + ")}`,
+        `🙋 Com: ${ag.barbeiroNome}`,
+        `📅 ${U.DIAS[U.diaSemana(ag.data)]}, ${U.dataBR(ag.data)} às ${ag.hora}`,
+        `💰 Total: ${U.reais(ag.total)}`
+      ];
+      if (ag.local === "domicilio") linhas.push(`🏠 A domicílio: ${ag.endereco}`);
+      if (ag.sinal > 0) linhas.push(``, `Vou enviar o comprovante do sinal de ${U.reais(ag.sinal)}.`);
+      if (ag.codigo) linhas.push(``, `Meu agendamento: ${U.linkCliente(ag.codigo)}`);
+      const href = "https://wa.me/" + U.foneWhats(B.whatsapp) + "?text=" + encodeURIComponent(linhas.join("\n"));
+      $("modal-whats").href = href; $("modal-whats-de-novo").href = href;
+      $("modal-titulo").textContent = "Horário reservado!";
+      $("modal-conf-txt").textContent = ag.sinal > 0 ? `Deseja confirmar e enviar o comprovante para ${B.nome} pelo WhatsApp?` : `Deseja confirmar o agendamento com ${B.nome} pelo WhatsApp?`;
+      $("modal-whats-txt").textContent = ag.sinal > 0 ? "Sim, confirmar e enviar" : "Sim, confirmar";
+      $("modal-conf-pergunta").classList.remove("hidden");
+      $("modal-conf-ok").classList.add("hidden");
+      $("modal-conf-depois").classList.add("hidden");
+      caixa.classList.remove("hidden");
+    }
+    $("modal-whats").addEventListener("click", () => {
+      $("modal-conf-pergunta").classList.add("hidden");
+      $("modal-conf-ok").classList.remove("hidden");
+      $("modal-titulo").textContent = "Agendamento confirmado!";
+    });
+    $("modal-conf-nao").addEventListener("click", () => {
+      $("modal-conf-pergunta").classList.add("hidden");
+      $("modal-conf-depois").classList.remove("hidden");
+    });
+    $("modal-conf-depois").addEventListener("click", () => {
+      $("modal-conf-depois").classList.add("hidden");
+      $("modal-conf-pergunta").classList.remove("hidden");
+    });
     async function copiar(input, botao) {
       try { await navigator.clipboard.writeText(input.value); } catch (e) { input.select(); document.execCommand("copy"); }
       const t = botao.textContent; botao.textContent = "Copiado!"; setTimeout(() => { botao.textContent = t; }, 1500);

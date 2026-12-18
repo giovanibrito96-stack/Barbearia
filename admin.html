@@ -157,8 +157,8 @@
       <!-- ===== ABA AGENDA ===== -->
       <section data-painel="agenda" class="painel space-y-6">
         <div id="whats-warning" class="hidden rounded-xl p-4 bg-amber-500/10 border border-amber-500/40 text-sm text-amber-300 flex flex-wrap items-center justify-between gap-3">
-          <span><i class="fa-brands fa-whatsapp mr-1"></i> <span data-vt="Cadastre seu WhatsApp para os clientes poderem avisar {oLocal} depois de agendar.">Cadastre seu WhatsApp para os clientes poderem avisar depois de agendar.</span></span>
-          <button data-ir="config" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition">Cadastrar agora</button>
+          <span><i class="fa-brands fa-whatsapp mr-1"></i> <span data-vt="Cadastre o WhatsApp {doLocal} para os clientes confirmarem o agendamento com você.">Cadastre o WhatsApp da barbearia para os clientes confirmarem o agendamento com você.</span></span>
+          <button data-ir="config" data-foco="cfg-whats" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition">Cadastrar agora</button>
         </div>
 
         <!-- Modo fila: a fila de hoje -->
@@ -299,6 +299,25 @@
       <section data-painel="config" class="painel hidden">
         <form id="form-config" class="space-y-6">
 
+          <div id="cfg-bloco-whats" class="card-dark rounded-xl p-5 space-y-4 border border-emerald-500/40">
+            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i><span data-vt="WhatsApp {doLocal}">WhatsApp da barbearia</span></h2>
+            <div>
+              <label for="cfg-whats" class="block text-xs text-slate-400 mb-1" data-vt="WhatsApp {doLocal} (com DDD)">WhatsApp (com DDD)</label>
+              <div class="flex">
+                <span class="bg-slate-700 border border-slate-700 rounded-l-lg px-3 py-2 text-sm text-slate-300">+55</span>
+                <input id="cfg-whats" type="tel" maxlength="16" placeholder="(11) 99999-9999" class="campo rounded-l-none">
+              </div>
+              <p id="cfg-whats-erro" class="hidden text-xs text-rose-400 mt-1">Digite o DDD e o número (10 ou 11 dígitos).</p>
+              <p class="text-xs text-slate-500 mt-1" >Ao terminar o agendamento, o cliente toca em "Sim, confirmar" e o WhatsApp dele abre com a mensagem pronta para este número.</p>
+            </div>
+            <div>
+              <label for="cfg-msg" class="block text-xs text-slate-400 mb-1">Mensagem que você envia ao cliente (botão "Enviar confirmação" na Agenda)</label>
+              <textarea id="cfg-msg" rows="7" class="campo"></textarea>
+              <p class="text-xs text-slate-500 mt-1">Preenchidos sozinhos: {cliente} {servicos} {barbeiro} {data} {diaSemana} {hora} {total} {barbearia} {link} {emoji} {emojiServico} {extras} (endereço do domicílio e sinal) {sinal}</p>
+            </div>
+            <button type="button" id="cfg-testar" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-sm px-4 py-2 rounded-lg transition"><i class="fa-brands fa-whatsapp mr-1"></i>Testar no meu WhatsApp</button>
+          </div>
+
           <div class="card-dark rounded-xl p-5 space-y-4">
             <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold" data-vt="Perfil {doLocal}">Perfil da barbearia</h2>
             <p class="text-xs text-slate-500 -mt-2">Aparece no topo da sua página de agendamento. As fotos são salvas na hora em que você escolhe.</p>
@@ -393,25 +412,6 @@
               <p class="text-xs text-slate-400 mb-2" data-vt="Dias em que {oLocal} NÃO abre">Dias em que NÃO abre</p>
               <div id="cfg-dias" class="flex flex-wrap gap-2"></div>
             </div>
-          </div>
-
-          <div class="card-dark rounded-xl p-5 space-y-4">
-            <h2 class="text-sm uppercase tracking-wider text-amber-500 font-semibold">WhatsApp</h2>
-            <div>
-              <label for="cfg-whats" class="block text-xs text-slate-400 mb-1" data-vt="WhatsApp {doLocal} (com DDD)">WhatsApp (com DDD)</label>
-              <div class="flex">
-                <span class="bg-slate-700 border border-slate-700 rounded-l-lg px-3 py-2 text-sm text-slate-300">+55</span>
-                <input id="cfg-whats" type="tel" maxlength="16" placeholder="(11) 99999-9999" class="campo rounded-l-none">
-              </div>
-              <p id="cfg-whats-erro" class="hidden text-xs text-rose-400 mt-1">Digite o DDD e o número (10 ou 11 dígitos).</p>
-              <p class="text-xs text-slate-500 mt-1" data-vt="Os clientes usam este número para avisar {oLocal} depois de agendar.">Os clientes usam este número para avisar depois de agendar.</p>
-            </div>
-            <div>
-              <label for="cfg-msg" class="block text-xs text-slate-400 mb-1">Mensagem de confirmação para o cliente</label>
-              <textarea id="cfg-msg" rows="7" class="campo"></textarea>
-              <p class="text-xs text-slate-500 mt-1">Preenchidos sozinhos: {cliente} {servicos} {barbeiro} {data} {diaSemana} {hora} {total} {barbearia} {link} {emoji} {emojiServico} {extras} (endereço do domicílio e sinal) {sinal}</p>
-            </div>
-            <button type="button" id="cfg-testar" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-sm px-4 py-2 rounded-lg transition"><i class="fa-brands fa-whatsapp mr-1"></i>Testar no meu WhatsApp</button>
           </div>
 
           <div class="card-dark rounded-xl p-5 space-y-4">
@@ -886,7 +886,11 @@
       if (aba === "relatorio") renderRelatorio();
     }
     document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => irPara(b.dataset.aba)));
-    document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", () => irPara(b.dataset.ir)));
+    document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", () => {
+      irPara(b.dataset.ir);
+      const alvo = b.dataset.foco && $(b.dataset.foco);
+      if (alvo) setTimeout(() => { alvo.scrollIntoView({ block: "center", behavior: "smooth" }); alvo.focus({ preventScroll: true }); }, 60);
+    }));
 
     async function carregarCatalogo() {
       try {

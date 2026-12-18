@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0F172A">
   <title>Agendamento - Barbearia</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -218,6 +219,12 @@
 
       document.getElementById("shop-name").textContent = B.nome;
       document.title = "Agendamento - " + B.nome;
+      // Cores escolhidas pela barbearia (o padrão é o dourado sobre azul-marinho)
+      if ((B.corDestaque && B.corDestaque !== U.TEMA_PADRAO.destaque) || (B.corFundo && B.corFundo !== U.TEMA_PADRAO.fundo)) {
+        U.aplicarTema(document.body, B.corDestaque, B.corFundo);
+      }
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = B.corFundo || U.TEMA_PADRAO.fundo;
       elDate.min = U.hoje();
       elDate.value = U.hoje();
       if (B.barbeiros.length === 1) estado.barbeiro = B.barbeiros[0];

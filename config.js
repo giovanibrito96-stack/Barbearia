@@ -82,6 +82,60 @@ window.PLATAFORMA = {
       return (modelo || P.mensagemPadrao).replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
     }
   };
+  // ---------- Cores do site (tema de cada barbearia) ----------
+  const TEMA_PADRAO = { destaque: "#F59E0B", fundo: "#0F172A" };
+  Util.TEMA_PADRAO = TEMA_PADRAO;
+  Util.FUNDOS = [
+    ["#0F172A", "Azul-marinho"], ["#0A0A0A", "Preto"], ["#1C1C1E", "Grafite"], ["#0B2019", "Verde-escuro"],
+    ["#2A0A12", "Vinho"], ["#1F150D", "Marrom"], ["#170F2A", "Roxo-escuro"]
+  ];
+  Util.DESTAQUES = [
+    ["#F59E0B", "Dourado"], ["#F97316", "Laranja"], ["#EF4444", "Vermelho"], ["#EC4899", "Rosa"], ["#A855F7", "Roxo"],
+    ["#3B82F6", "Azul"], ["#06B6D4", "Ciano"], ["#22C55E", "Verde"], ["#E5E7EB", "Prata"]
+  ];
+  function rgb(hex) { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function luminancia(hex) {
+    return rgb(hex).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  }
+  Util.corValida = c => /^#[0-9A-Fa-f]{6}$/.test(String(c || ""));
+  // Contraste entre duas cores (1 a 21). Abaixo de 3 fica difícil de ler.
+  Util.contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  // Texto preto ou branco, o que ler melhor sobre a cor
+  Util.tintaSobre = c => (luminancia(c) > 0.35 ? "#0F172A" : "#FFFFFF");
+
+  const CSS_TEMA = `
+    body.tema, .tema-fundo { background-color: var(--t-bg) !important; }
+    .tema .card-dark { background-color: var(--t-card) !important; border-color: var(--t-line) !important; }
+    .tema .bg-slate-800, .tema .bg-slate-900 { background-color: var(--t-surface) !important; }
+    .tema .bg-slate-700, .tema .hover\\:bg-slate-700:hover { background-color: var(--t-surface2) !important; }
+    .tema .bg-slate-900\\/90, .tema .bg-slate-900\\/95 { background-color: var(--t-head) !important; }
+    .tema .border-slate-800, .tema .border-slate-700 { border-color: var(--t-line) !important; }
+    .tema .text-amber-400, .tema .text-amber-500, .tema .hover\\:text-amber-500:hover { color: var(--t-acc) !important; }
+    .tema .border-amber-500, .tema .hover\\:border-amber-500:hover, .tema .focus\\:border-amber-500:focus { border-color: var(--t-acc) !important; }
+    .tema .bg-amber-500, .tema .hover\\:bg-amber-400:hover { background-color: var(--t-acc) !important; color: var(--t-ink) !important; }
+    .tema .gold-gradient { background: linear-gradient(135deg, var(--t-acc-dark) 0%, var(--t-acc) 100%) !important; color: var(--t-ink) !important; }
+    .tema .selected { border-color: var(--t-acc) !important; background-color: var(--t-acc-soft) !important; }
+    .tema .accent-amber-500 { accent-color: var(--t-acc); }`;
+
+  // Aplica as cores num elemento (body no site do cliente, a prévia no painel)
+  Util.aplicarTema = (el, destaque, fundo) => {
+    const acc = Util.corValida(destaque) ? destaque : TEMA_PADRAO.destaque;
+    const bg = Util.corValida(fundo) ? fundo : TEMA_PADRAO.fundo;
+    if (!document.getElementById("css-tema")) {
+      const st = document.createElement("style"); st.id = "css-tema"; st.textContent = CSS_TEMA; document.head.appendChild(st);
+    }
+    const v = {
+      "--t-acc": acc, "--t-ink": Util.tintaSobre(acc),
+      "--t-acc-dark": `color-mix(in srgb, ${acc} 78%, #000)`, "--t-acc-soft": `color-mix(in srgb, ${acc} 13%, transparent)`,
+      "--t-bg": bg, "--t-card": `color-mix(in srgb, ${bg}, #fff 7%)`, "--t-line": `color-mix(in srgb, ${bg}, #fff 17%)`,
+      "--t-surface": `color-mix(in srgb, ${bg}, #fff 10%)`, "--t-surface2": `color-mix(in srgb, ${bg}, #fff 16%)`,
+      "--t-head": `color-mix(in srgb, ${bg} 92%, transparent)`
+    };
+    for (const k in v) el.style.setProperty(k, v[k]);
+    el.classList.add("tema");
+  };
+
   window.Util = Util;
 
   // ---------- Erros em português ----------
@@ -101,7 +155,8 @@ window.PLATAFORMA = {
     barbearias_slug_key: "Esse link acabou de ser usado por outra barbearia. Escolha outro.",
     barbearias_dono_id_key: "Esta conta já tem uma barbearia cadastrada.",
     barbearias_whatsapp_numeros: "O WhatsApp deve ter só números.",
-    barbearias_qr_so_imagem: "Envie o QR Code como imagem (PNG ou JPG)."
+    barbearias_qr_so_imagem: "Envie o QR Code como imagem (PNG ou JPG).",
+    barbearias_cores_hex: "Cor inválida. Escolha uma das cores sugeridas."
   };
   function traduzir(e) {
     const msg = String((e && (e.message || e)) || "");

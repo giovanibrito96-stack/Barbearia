@@ -171,7 +171,7 @@
             ${fone ? `<a href="https://wa.me/${fone}" target="_blank" rel="noopener" class="text-emerald-400 hover:underline"><i class="fa-brands fa-whatsapp mr-1"></i>${U.esc(b.telefone)}</a>` : ""}
             <a href="mailto:${U.esc(b.email)}" class="text-slate-400 hover:text-white ml-3"><i class="fa-regular fa-envelope mr-1"></i>${U.esc(b.email)}</a>
           </p>
-          <p class="text-xs text-slate-500 break-all">
+          <p class="text-xs text-slate-500 break-words">
             <i class="fa-solid fa-link mr-1"></i><a href="${U.esc(U.linkBarbearia(b.slug))}" target="_blank" rel="noopener" class="hover:text-slate-300">${U.esc(b.slug)}</a>
             · Cadastro: ${dataHora(b.criado_em)}${b.status_em ? ` · Última mudança: ${dataHora(b.status_em)}` : ""}
           </p>

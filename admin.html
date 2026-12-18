@@ -122,11 +122,11 @@
           </button>
         </div>
       </div>
-      <nav class="max-w-5xl mx-auto px-4 flex gap-1 mt-3 overflow-x-auto text-sm">
-        <button data-aba="agenda" class="aba px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap"><i class="fa-regular fa-calendar mr-1"></i>Agenda</button>
-        <button data-aba="barbeiros" class="aba px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap"><i class="fa-solid fa-user mr-1"></i>Barbeiros</button>
-        <button data-aba="servicos" class="aba px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap"><i class="fa-solid fa-scissors mr-1"></i>Serviços</button>
-        <button data-aba="config" class="aba px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap"><i class="fa-solid fa-gear mr-1"></i>Configurações</button>
+      <nav class="max-w-5xl mx-auto px-2 sm:px-4 grid grid-cols-4 sm:flex sm:gap-1 mt-3 text-xs sm:text-sm">
+        <button data-aba="agenda" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-regular fa-calendar"></i><span>Agenda</span></button>
+        <button data-aba="barbeiros" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-user"></i><span>Barbeiros</span></button>
+        <button data-aba="servicos" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-scissors"></i><span>Serviços</span></button>
+        <button data-aba="config" class="aba px-1 sm:px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-white flex flex-col sm:flex-row items-center gap-1"><i class="fa-solid fa-gear"></i><span class="sm:hidden">Ajustes</span><span class="hidden sm:inline">Configurações</span></button>
       </nav>
     </header>
 
@@ -159,7 +159,7 @@
           <div class="card-dark rounded-xl p-5 border-l-4 border-l-amber-500">
             <p class="text-xs text-slate-400 uppercase font-semibold">A Receber (Pendentes)</p>
             <p class="text-2xl font-bold text-amber-400 mt-1" id="stat-pending-revenue">R$ 0,00</p>
-            <p class="text-xs text-slate-500 mt-1"><span id="stat-pending-count">0</span> clientes aguardando corte</p>
+            <p class="text-xs text-slate-500 mt-1" id="stat-pending-text">0 clientes aguardando</p>
           </div>
           <div class="card-dark rounded-xl p-5 border-l-4 border-l-blue-500">
             <p class="text-xs text-slate-400 uppercase font-semibold">Cortes Finalizados</p>
@@ -231,8 +231,8 @@
                 </select>
               </div>
             </div>
-            <div class="flex flex-wrap items-end gap-3">
-              <label class="flex items-center gap-2 text-sm cursor-pointer pb-2">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3">
+              <label class="col-span-2 flex items-center gap-2 text-sm cursor-pointer sm:pb-2">
                 <input id="cfg-tem-almoco" type="checkbox" class="accent-amber-500"> Pausa para almoço
               </label>
               <div>
@@ -561,7 +561,7 @@
       const fat = soma(finalizados);
       $("stat-revenue").textContent = U.reais(fat);
       $("stat-pending-revenue").textContent = U.reais(soma(pendentes));
-      $("stat-pending-count").textContent = pendentes.length;
+      $("stat-pending-text").textContent = pendentes.length === 1 ? "1 cliente aguardando" : pendentes.length + " clientes aguardando";
       $("stat-completed-count").textContent = finalizados.length;
       $("stat-ticket").textContent = U.reais(finalizados.length ? fat / finalizados.length : 0);
       $("cash-date").textContent = elDate.value ? U.dataBR(elDate.value) : "";

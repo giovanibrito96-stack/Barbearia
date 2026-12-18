@@ -117,7 +117,7 @@
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1" for="client-phone">WhatsApp</label>
-          <input type="tel" id="client-phone" maxlength="20" placeholder="(11) 99999-9999" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+          <input type="tel" id="client-phone" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="(11) 99999-9999" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
         </div>
       </div>
     </section>
@@ -372,7 +372,11 @@
         && elName.value.trim().length >= 2 && telefoneValido(elPhone.value));
     }
     elName.addEventListener("input", atualizarResumo);
-    elPhone.addEventListener("input", atualizarResumo);
+    elPhone.addEventListener("input", () => {
+      const d = elPhone.value.replace(/\D/g, "");
+      if (d.length <= 11) elPhone.value = U.formatarFone(d);
+      atualizarResumo();
+    });
 
     elBtn.addEventListener("click", async () => {
       if (estado.salvando) return;

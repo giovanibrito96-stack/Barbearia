@@ -96,7 +96,12 @@ window.PLATAFORMA = {
     JA_CADASTRADA: "Esta conta já tem uma barbearia cadastrada.",
     LINK_INDISPONIVEL: "Esse link já está em uso. Escolha outro.",
     NAO_LOGADO: "Sua sessão expirou. Entre de novo.",
-    SEM_PERMISSAO: "Você não tem permissão para isso."
+    SEM_PERMISSAO: "Você não tem permissão para isso.",
+    TELEFONE_INVALIDO: "Digite o WhatsApp com DDD, só números (ex.: 11 99999-9999).",
+    barbearias_slug_key: "Esse link acabou de ser usado por outra barbearia. Escolha outro.",
+    barbearias_dono_id_key: "Esta conta já tem uma barbearia cadastrada.",
+    barbearias_whatsapp_numeros: "O WhatsApp deve ter só números.",
+    barbearias_qr_so_imagem: "Envie o QR Code como imagem (PNG ou JPG)."
   };
   function traduzir(e) {
     const msg = String((e && (e.message || e)) || "");

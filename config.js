@@ -17,7 +17,19 @@ window.PLATAFORMA = {
     "📅 {diaSemana}, {data} às {hora}\n" +
     "💈 {servicos} com {barbeiro}\n" +
     "💰 Total: {total}\n\n" +
-    "Se precisar remarcar ou cancelar, é só responder esta mensagem. Até lá!"
+    "Para cancelar ou remarcar: {link}\n" +
+    "Até lá!",
+
+  // Plano mostrado na página de apresentação. Troque quando definir o preço.
+  plano: {
+    titulo: "Grátis durante o beta",
+    detalhe: "Use todos os recursos sem pagar nada enquanto a plataforma está em fase de testes.",
+    itens: ["Link de agendamento próprio", "Agenda, caixa e relatório do mês", "Confirmação pelo WhatsApp", "Cores, logo e fotos da sua barbearia"]
+  },
+
+  // Depoimentos de barbeiros (a seção só aparece quando houver pelo menos um).
+  // Exemplo: { nome: "João Silva", barbearia: "Barbearia do João", cidade: "São Paulo - SP", texto: "..." }
+  depoimentos: []
 };
 
 /* =====================================================================
@@ -77,11 +89,112 @@ window.PLATAFORMA = {
         diaSemana: DIAS[Util.diaSemana(ag.data)],
         hora: ag.hora,
         total: Util.reais(ag.total),
-        barbearia: nomeBarbearia
+        barbearia: nomeBarbearia,
+        link: ag.codigo ? Util.linkCliente(ag.codigo) : ""
       };
       return (modelo || P.mensagemPadrao).replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
     }
   };
+  // ---------- Fuso horário da barbearia ----------
+  Util.FUSOS = [
+    ["America/Sao_Paulo", "Horário de Brasília (maioria dos estados)"],
+    ["America/Manaus", "Amazonas, Mato Grosso, MS, Rondônia e Roraima (−1 h)"],
+    ["America/Rio_Branco", "Acre e oeste do Amazonas (−2 h)"],
+    ["America/Noronha", "Fernando de Noronha (+1 h)"]
+  ];
+  function partesEm(tz) {
+    try {
+      const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz || "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const o = {}; f.formatToParts(new Date()).forEach(x => { o[x.type] = x.value; });
+      return { data: `${o.year}-${o.month}-${o.day}`, min: Number(o.hour) * 60 + Number(o.minute) };
+    } catch (e) { return { data: Util.hoje(), min: Util.agoraMin() }; }
+  }
+  Util.hojeEm = tz => partesEm(tz).data;
+  Util.agoraMinEm = tz => partesEm(tz).min;
+  Util.somarDias = (data, n) => {
+    const [a, m, d] = data.split("-").map(Number); const x = new Date(Date.UTC(a, m - 1, d + n));
+    return x.toISOString().slice(0, 10);
+  };
+  const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  Util.DIAS_CURTOS = DIAS_CURTOS;
+  // "Hoje", "Amanhã" ou "Sex 19/12"
+  Util.rotuloDia = (data, hoje) => {
+    if (data === hoje) return "Hoje";
+    if (data === Util.somarDias(hoje, 1)) return "Amanhã";
+    return DIAS_CURTOS[Util.diaSemana(data)] + " " + data.slice(8, 10) + "/" + data.slice(5, 7);
+  };
+  // "Seg a Sáb, 09:00 às 19:00 (almoço 12:00 às 13:00)"
+  Util.horarioPorExtenso = b => {
+    const abertos = [1, 2, 3, 4, 5, 6, 0].filter(d => !(b.diasFechados || []).includes(d));
+    if (!abertos.length) return "Fechado";
+    const nomes = abertos.map(d => DIAS_CURTOS[d]);
+    let dias = nomes.join(", ");
+    const seq = [1, 2, 3, 4, 5, 6, 0];
+    const i0 = seq.indexOf(abertos[0]), i1 = seq.indexOf(abertos[abertos.length - 1]);
+    if (i1 - i0 + 1 === abertos.length && abertos.length > 2) dias = nomes[0] + " a " + nomes[nomes.length - 1];
+    let t = `${dias}, ${b.abertura} às ${b.fechamento}`;
+    if (b.almoco) t += ` (almoço ${b.almoco.inicio} às ${b.almoco.fim})`;
+    return t;
+  };
+  Util.linkMapa = (endereco, cidade) =>
+    "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([endereco, cidade].filter(Boolean).join(", "));
+  Util.linkInstagram = u => "https://instagram.com/" + encodeURIComponent(String(u || "").replace(/^@/, ""));
+  // Página onde o cliente vê, cancela ou remarca o agendamento
+  Util.linkCliente = codigo => {
+    const base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
+    return base + "index.html?c=" + encodeURIComponent(codigo);
+  };
+  // Datas para "Adicionar à agenda"
+  function utcDe(data, hora, tz) {
+    // Converte horário local da barbearia em UTC (aproximação pelo deslocamento atual do fuso)
+    const off = { "America/Sao_Paulo": 3, "America/Manaus": 4, "America/Rio_Branco": 5, "America/Noronha": 2 }[tz || "America/Sao_Paulo"] || 3;
+    const [a, m, d] = data.split("-").map(Number), [h, mi] = hora.split(":").map(Number);
+    return new Date(Date.UTC(a, m - 1, d, h + off, mi));
+  }
+  const fmtCal = dt => dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  Util.linkGoogleAgenda = (ag, b) => {
+    const ini = utcDe(ag.data, ag.hora, b.fuso), fim = new Date(ini.getTime() + ag.duracao * 60000);
+    const q = new URLSearchParams({
+      action: "TEMPLATE", text: `${ag.servicos.map(s => s.nome).join(" + ")} · ${b.nome}`,
+      dates: `${fmtCal(ini)}/${fmtCal(fim)}`, details: `Com ${ag.barbeiroNome}.` + (ag.codigo ? ` Cancelar ou remarcar: ${Util.linkCliente(ag.codigo)}` : ""),
+      location: [b.endereco, b.cidade].filter(Boolean).join(", ")
+    });
+    return "https://calendar.google.com/calendar/render?" + q.toString();
+  };
+  Util.arquivoIcs = (ag, b) => {
+    const ini = utcDe(ag.data, ag.hora, b.fuso), fim = new Date(ini.getTime() + ag.duracao * 60000);
+    const limpar = t => String(t || "").replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, " ");
+    const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BarberAgenda//PT-BR", "BEGIN:VEVENT",
+      "UID:" + (ag.codigo || Date.now()) + "@barberagenda", "DTSTAMP:" + fmtCal(new Date()),
+      "DTSTART:" + fmtCal(ini), "DTEND:" + fmtCal(fim),
+      "SUMMARY:" + limpar(`${ag.servicos.map(s => s.nome).join(" + ")} · ${b.nome}`),
+      "DESCRIPTION:" + limpar(`Com ${ag.barbeiroNome}.` + (ag.codigo ? ` Cancelar ou remarcar: ${Util.linkCliente(ag.codigo)}` : "")),
+      "LOCATION:" + limpar([b.endereco, b.cidade].filter(Boolean).join(", ")),
+      "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Lembrete", "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    return "data:text/calendar;charset=utf-8," + encodeURIComponent(txt);
+  };
+  // Reduz uma imagem no navegador antes de enviar (fica leve para o celular do cliente)
+  Util.reduzirImagem = (arquivo, max, tipo, qualidade) => new Promise((ok, falha) => {
+    const leitor = new FileReader();
+    leitor.onerror = falha;
+    leitor.onload = () => {
+      const img = new Image();
+      img.onerror = falha;
+      img.onload = () => {
+        const escala = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * escala); cv.height = Math.round(img.height * escala);
+        const g = cv.getContext("2d");
+        if (tipo === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); }
+        g.drawImage(img, 0, 0, cv.width, cv.height);
+        cv.toBlob(b => b ? ok(b) : falha(new Error("imagem")), tipo || "image/webp", qualidade || 0.85);
+      };
+      img.src = leitor.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  });
+
   // ---------- Cores do site (tema de cada barbearia) ----------
   const TEMA_PADRAO = { destaque: "#F59E0B", fundo: "#0F172A" };
   Util.TEMA_PADRAO = TEMA_PADRAO;
@@ -156,7 +269,14 @@ window.PLATAFORMA = {
     barbearias_dono_id_key: "Esta conta já tem uma barbearia cadastrada.",
     barbearias_whatsapp_numeros: "O WhatsApp deve ter só números.",
     barbearias_qr_so_imagem: "Envie o QR Code como imagem (PNG ou JPG).",
-    barbearias_cores_hex: "Cor inválida. Escolha uma das cores sugeridas."
+    barbearias_cores_hex: "Cor inválida. Escolha uma das cores sugeridas.",
+    HORARIO_BLOQUEADO: "Esse horário não está disponível. Escolha outro.",
+    MUITAS_TENTATIVAS: "Muitos agendamentos seguidos desta conexão. Espere um pouco ou fale com a barbearia pelo WhatsApp.",
+    NAO_PODE_CANCELAR: "Este agendamento não pode mais ser cancelado por aqui. Fale com a barbearia.",
+    barbearias_v3_campos: "Confira o endereço (até 150 letras) e o Instagram (só o nome de usuário, sem @ e sem espaços).",
+    barbeiros_foto_ok: "Foto inválida. Envie de novo pelo painel.",
+    "security policy for table \"galeria\"": "A galeria já tem 9 fotos. Apague uma para enviar outra.",
+    agendamentos_telefone_ok: "Digite o WhatsApp com DDD ou deixe em branco."
   };
   function traduzir(e) {
     const msg = String((e && (e.message || e)) || "");
@@ -169,6 +289,8 @@ window.PLATAFORMA = {
     if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.";
     if (m.includes("signups not allowed") || m.includes("signup is disabled")) return "Novos cadastros estão desativados no momento.";
     if (m.includes("fetch") || m.includes("network")) return "Sem conexão com o servidor. Confira sua internet.";
+    if (m.includes("payload too large") || m.includes("exceeded the maximum allowed size")) return "Imagem grande demais. Escolha outra.";
+    if (m.includes("mime type") || m.includes("invalid_mime")) return "Envie a imagem em JPG, PNG ou WEBP.";
     return "Não foi possível concluir. Tente de novo em instantes.";
   }
   class ErroApp extends Error {}
@@ -187,7 +309,8 @@ window.PLATAFORMA = {
       id: r.id, barbeiroId: r.barbeiro_id, barbeiroNome: r.barbeiro_nome,
       servicos: r.servicos || [], total: Number(r.total), duracao: r.duracao,
       data: r.data, hora: String(r.hora).slice(0, 5), cliente: r.cliente, telefone: r.telefone,
-      status: r.status, pagamento: r.pagamento, confirmacaoEnviada: r.confirmacao_enviada
+      status: r.status, pagamento: r.pagamento, confirmacaoEnviada: r.confirmacao_enviada,
+      codigo: r.codigo, origem: r.origem || "site", criadoEm: r.criado_em
     };
   }
 
@@ -212,7 +335,7 @@ window.PLATAFORMA = {
         p_barbearia: a.barbeariaId, p_barbeiro: a.barbeiroId, p_servicos: a.servicosIds,
         p_data: a.data, p_hora: a.hora, p_cliente: a.cliente, p_telefone: a.telefone
       });
-      if (error) return { ok: false, texto: traduzir(error), ocupado: String(error.message).includes("HORARIO_OCUPADO") };
+      if (error) return { ok: false, texto: traduzir(error), ocupado: /HORARIO_OCUPADO|HORARIO_BLOQUEADO|FORA_DO_HORARIO/.test(String(error.message)) };
       return { ok: true, ...data };
     },
 
@@ -237,6 +360,26 @@ window.PLATAFORMA = {
       return data.session ? "logado" : "confirmar";
     },
     async sair() { if (sb) await sb.auth.signOut(); },
+    async recuperarSenha(email) {
+      if (!sb) semSupabase();
+      const voltar = location.href.split("#")[0].split("?")[0];
+      checar(await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: voltar }));
+    },
+    async novaSenha(senha) { checar(await sb.auth.updateUser({ password: senha })); },
+    // Chama a função quando a pessoa chega pelo link "redefinir senha" do e-mail
+    aoRecuperarSenha(fn) {
+      if (sb) sb.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") fn(); });
+    },
+
+    // ===== Cliente: ver, cancelar ou remarcar pelo link =====
+    async consultar(codigo) {
+      if (!sb) semSupabase();
+      return checar(await sb.rpc("consultar_agendamento", { p_codigo: codigo }));
+    },
+    async cancelarPeloCliente(codigo) {
+      if (!sb) semSupabase();
+      checar(await sb.rpc("cancelar_agendamento_cliente", { p_codigo: codigo }));
+    },
 
     // ===== Painel do gestor =====
     async minhaBarbearia() {
@@ -257,9 +400,33 @@ window.PLATAFORMA = {
       checar(await sb.from("barbearias").update(campos).eq("id", id));
     },
 
-    async listar(tabela, barbeariaId) {
-      const linhas = checar(await sb.from(tabela).select("*").eq("barbearia_id", barbeariaId).order("ordem"));
+    async listar(tabela, barbeariaId, ordem) {
+      const linhas = checar(await sb.from(tabela).select("*").eq("barbearia_id", barbeariaId).order(ordem || "ordem"));
       return linhas || [];
+    },
+    async agendaPeriodo(barbeariaId, inicio, fim) {
+      const linhas = checar(await sb.from("agendamentos").select("*")
+        .eq("barbearia_id", barbeariaId).gte("data", inicio).lte("data", fim).order("data"));
+      return (linhas || []).map(daLinha);
+    },
+    async criarManual(a) {
+      return checar(await sb.rpc("criar_agendamento_manual", {
+        p_barbearia: a.barbeariaId, p_barbeiro: a.barbeiroId, p_servicos: a.servicosIds,
+        p_data: a.data, p_hora: a.hora, p_cliente: a.cliente, p_telefone: a.telefone || ""
+      }));
+    },
+    // Envia uma imagem para a pasta da barbearia e devolve o endereço público
+    async enviarImagem(barbeariaId, nome, blob) {
+      const ext = blob.type === "image/png" ? "png" : blob.type === "image/jpeg" ? "jpg" : "webp";
+      const caminho = `${barbeariaId}/${nome}-${Date.now().toString(36)}.${ext}`;
+      checar(await sb.storage.from("imagens").upload(caminho, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false }));
+      return sb.storage.from("imagens").getPublicUrl(caminho).data.publicUrl;
+    },
+    // Apaga uma imagem antiga (não trava se falhar: o arquivo só fica sobrando)
+    async apagarImagem(url) {
+      const i = String(url || "").indexOf("/object/public/imagens/");
+      if (i < 0) return;
+      try { await sb.storage.from("imagens").remove([decodeURIComponent(url.slice(i + 23))]); } catch (e) {}
     },
     async inserir(tabela, obj) { checar(await sb.from(tabela).insert(obj)); },
     async atualizar(tabela, id, campos) { checar(await sb.from(tabela).update(campos).eq("id", id)); },
